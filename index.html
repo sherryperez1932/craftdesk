@@ -1,0 +1,685 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>简造工坊 CraftDesk — 一人公司与创作者 AI 提效微工具实验室</title>
+  <meta name="description" content="不聊虚的 AI 新闻，专注交付开箱即用的创作者提效微工具、自动化工作流与 48 小时轻量定制服务。" />
+  <link rel="stylesheet" href="./styles.css" />
+  <style>
+    .hero {
+      padding: 64px 0 56px;
+      display: grid;
+      grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.75fr);
+      gap: 40px;
+      align-items: center;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .hero-eyebrow {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--accent);
+      font-weight: 600;
+      margin-bottom: 14px;
+    }
+
+    .hero h1 {
+      margin: 0 0 18px;
+      font-family: var(--font-serif);
+      font-size: clamp(30px, 4.4vw, 46px);
+      line-height: 1.2;
+      letter-spacing: -0.025em;
+      color: var(--ink);
+    }
+
+    .hero-lead {
+      margin: 0 0 28px;
+      font-size: 16px;
+      color: var(--ink-secondary);
+      max-width: 560px;
+      line-height: 1.75;
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 28px;
+    }
+
+    .hero-metrics {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 28px;
+      padding-top: 22px;
+      border-top: 1px solid var(--border);
+    }
+
+    .metric-item strong {
+      display: block;
+      font-family: var(--font-mono);
+      font-size: 20px;
+      color: var(--ink);
+      letter-spacing: -0.02em;
+    }
+
+    .metric-item span {
+      font-size: 12.5px;
+      color: var(--ink-muted);
+    }
+
+    .hero-visual {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      box-shadow: var(--shadow-md);
+    }
+
+    .hero-visual img {
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      object-fit: cover;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      display: block;
+      margin-bottom: 16px;
+    }
+
+    .featured-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .featured-strip h3 {
+      margin: 0 0 4px;
+      font-size: 15px;
+    }
+
+    .featured-strip p {
+      margin: 0;
+      font-size: 13px;
+      color: var(--ink-muted);
+    }
+
+    /* Sections */
+    .section {
+      padding: 64px 0 0;
+    }
+
+    .section-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 28px;
+    }
+
+    .section-label {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--ink-muted);
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+
+    .section-title {
+      margin: 0;
+      font-family: var(--font-serif);
+      font-size: clamp(22px, 3vw, 30px);
+      letter-spacing: -0.02em;
+    }
+
+    /* Tool Shelf */
+    .tools-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 20px;
+    }
+
+    .tool-card {
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 18px;
+    }
+
+    .tool-card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .tool-num {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--ink-muted);
+    }
+
+    .tool-card h3 {
+      margin: 0 0 8px;
+      font-size: 18px;
+      letter-spacing: -0.01em;
+    }
+
+    .tool-card p {
+      margin: 0;
+      font-size: 14px;
+      color: var(--ink-secondary);
+      line-height: 1.65;
+    }
+
+    .tool-card-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: 14px;
+      border-top: 1px solid var(--bg-subtle);
+      font-size: 13px;
+    }
+
+    /* L2 Kit Showcase */
+    .kit-box {
+      padding: 36px;
+      display: grid;
+      grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr);
+      gap: 36px;
+      align-items: center;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .kit-list {
+      list-style: none;
+      padding: 0;
+      margin: 20px 0 0;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      font-size: 14px;
+      color: var(--ink-secondary);
+    }
+
+    .kit-list li {
+      padding: 10px 12px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+    }
+
+    .kit-price-card {
+      background: var(--bg);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-md);
+      padding: 26px;
+    }
+
+    .price-row {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      margin: 12px 0 6px;
+    }
+
+    .price-now {
+      font-family: var(--font-mono);
+      font-size: 36px;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+    }
+
+    .price-old {
+      font-family: var(--font-mono);
+      font-size: 15px;
+      color: var(--ink-muted);
+      text-decoration: line-through;
+    }
+
+    /* L3 Custom Service + Brief Builder */
+    .service-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 18px;
+      margin-bottom: 24px;
+    }
+
+    .tier-card {
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .tier-price {
+      font-family: var(--font-mono);
+      font-size: 24px;
+      font-weight: 700;
+      margin: 8px 0;
+    }
+
+    .tier-features {
+      margin: 0;
+      padding-left: 18px;
+      font-size: 13.5px;
+      color: var(--ink-secondary);
+      line-height: 1.8;
+    }
+
+    .brief-builder {
+      padding: 28px;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 28px;
+      align-items: start;
+    }
+
+    .form-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .form-field label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+
+    .form-field input,
+    .form-field select,
+    .form-field textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      background: var(--bg);
+      font-size: 14px;
+      outline: none;
+    }
+
+    .form-field input:focus,
+    .form-field select:focus,
+    .form-field textarea:focus {
+      border-color: var(--ink);
+      background: var(--surface);
+    }
+
+    .brief-output {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 18px;
+    }
+
+    .brief-preview {
+      margin: 12px 0 16px;
+      white-space: pre-wrap;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      line-height: 1.7;
+      color: var(--ink);
+      background: var(--surface);
+      padding: 14px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+    }
+
+    @media (max-width: 900px) {
+      .hero, .tools-grid, .kit-box, .service-grid, .brief-builder {
+        grid-template-columns: 1fr;
+      }
+      .kit-list {
+        grid-template-columns: 1fr;
+      }
+      .hero {
+        padding: 40px 0 36px;
+      }
+      .kit-box {
+        padding: 24px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="./index.html">
+        <img class="brand-mark" src="./assets/avatar.jpg" alt="简造工坊 Logo" />
+        <span class="brand-name">简造工坊 <span class="brand-sub">CraftDesk</span></span>
+      </a>
+      <nav class="nav-links">
+        <a href="#tools">免费工具</a>
+        <a href="#kit">效率工具箱</a>
+        <a href="#custom">48h 定制</a>
+        <a href="./threadcraft.html" class="btn btn-accent btn-sm">打开 ThreadCraft</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Hero -->
+    <section class="hero">
+      <div>
+        <div class="hero-eyebrow">CREATOR TOOLS &amp; WORKFLOW STUDIO</div>
+        <h1>把创作者的重复脏活，<br />变成顺手的一键工具。</h1>
+        <p class="hero-lead">不追虚浮的 AI 新闻，专注为中文 X 蓝V创作者与一人公司（OPC）打造开箱即用的轻量网页工具、合规排版助手与自动化工作流。</p>
+        <div class="hero-actions">
+          <a href="./threadcraft.html" class="btn btn-primary">免费使用 ThreadCraft →</a>
+          <a href="#custom" class="btn btn-outline">定制我的专属工具</a>
+        </div>
+        <div class="hero-metrics">
+          <div class="metric-item">
+            <strong>100% 本地运行</strong>
+            <span>零隐私上传，打开浏览器即用</span>
+          </div>
+          <div class="metric-item">
+            <strong>每周 1 款新工具</strong>
+            <span>持续围绕创作者高频痛点交付</span>
+          </div>
+          <div class="metric-item">
+            <strong>48 小时原型交付</strong>
+            <span>轻量定制工作流与专属微网页</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="hero-visual">
+        <img src="./assets/banner.jpg" alt="简造工坊 CraftDesk 视觉图" />
+        <div class="featured-strip">
+          <div>
+            <h3>本周主打：ThreadCraft v1.0</h3>
+            <p>X 长文切分 · 2026.12 风控体检 · 4:5 金句卡片导出</p>
+          </div>
+          <a href="./threadcraft.html" class="btn btn-outline btn-sm">立即试用</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- L1: Free Tools Shelf -->
+    <section class="section" id="tools">
+      <div class="section-head">
+        <div>
+          <div class="section-label">01 / FREE MICRO-TOOLS</div>
+          <h2 class="section-title">免费工具货架（直接可用）</h2>
+        </div>
+        <span style="font-size:13.5px;color:var(--ink-muted);">所有免费工具均支持离线运行，无强制注册。</span>
+      </div>
+
+      <div class="tools-grid">
+        <article class="card card-interactive tool-card">
+          <div>
+            <div class="tool-card-top">
+              <span class="tool-num">TOOL #01</span>
+              <span class="tag tag-ok">已上线 · 免费</span>
+            </div>
+            <h3>ThreadCraft · X 长文切分与风控雷达</h3>
+            <p>精确计算中英文与 URL 的 X 权重字符，自动语义拆成推文串；内置 2026.12 裸链/粗口/诱导词风控扫描，并可一键导出 4:5 高清首贴金句卡片。</p>
+          </div>
+          <div class="tool-card-foot">
+            <span style="color:var(--ink-muted);">适配 X 蓝V长贴 / Thread</span>
+            <a href="./threadcraft.html" style="color:var(--accent);font-weight:600;">打开工具 →</a>
+          </div>
+        </article>
+
+        <article class="card tool-card" style="opacity:0.86;">
+          <div>
+            <div class="tool-card-top">
+              <span class="tool-num">TOOL #02</span>
+              <span class="tag">下周发布</span>
+            </div>
+            <h3>ArticleVisual · X 长文架构图与对比表生成器</h3>
+            <p>输入 Markdown 要点或竞品参数，30 秒生成杂志级中文对比图与流程图 PNG，让你的 X Article 与深度拆解贴拥有高书签率配图。</p>
+          </div>
+          <div class="tool-card-foot">
+            <span style="color:var(--ink-muted);">适配 X Articles / 测评拆解</span>
+            <span style="color:var(--ink-muted);">关注 X 获取上线通知</span>
+          </div>
+        </article>
+
+        <article class="card tool-card" style="opacity:0.86;">
+          <div>
+            <div class="tool-card-top">
+              <span class="tool-num">TOOL #03</span>
+              <span class="tag">排期中</span>
+            </div>
+            <h3>PayoutCalc · X 原创奖励收益与 ROI 测算器</h3>
+            <p>输入你的 90 天主页合格曝光与蓝V占比，反推双周预估分润、订阅回本线与私域产品转化目标，用账本思维做内容。</p>
+          </div>
+          <div class="tool-card-foot">
+            <span style="color:var(--ink-muted);">适配创作者经营复盘</span>
+            <span style="color:var(--ink-muted);">即将开放</span>
+          </div>
+        </article>
+
+        <article class="card tool-card" style="opacity:0.86;">
+          <div>
+            <div class="tool-card-top">
+              <span class="tool-num">TOOL #04</span>
+              <span class="tag">排期中</span>
+            </div>
+            <h3>HookLab · 去油腻首贴开头改写工作流</h3>
+            <p>自动去除标题党、脏话和低质诱导句式，把平淡的观点改写成“数据反差 / 实操复盘 / 结论前置”的高停留开头。</p>
+          </div>
+          <div class="tool-card-foot">
+            <span style="color:var(--ink-muted);">适配冷启动涨粉阶段</span>
+            <span style="color:var(--ink-muted);">即将开放</span>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- L2: Digital Product Kit -->
+    <section class="section" id="kit">
+      <div class="section-head">
+        <div>
+          <div class="section-label">02 / DIGITAL PRODUCT</div>
+          <h2 class="section-title">创作者 &amp; 一人公司全套效率工具箱</h2>
+        </div>
+      </div>
+
+      <div class="kit-box">
+        <div>
+          <span class="tag tag-accent">早鸟买断版 · 持续免费更新</span>
+          <h3 style="font-size:24px;margin:14px 0 10px;font-family:var(--font-serif);">《X 中文创作者全流程提效套件》</h3>
+          <p style="margin:0;color:var(--ink-secondary);font-size:14.5px;">把每天耗费 2 小时的选题、排版、制图、复盘与接单环节，全部沉淀为本地可运行脚本与结构化模板，拿来即用。</p>
+          <ul class="kit-list">
+            <li><strong>6 套原创微工具源码</strong><br /><span style="font-size:12.5px;color:var(--ink-muted);">可改品牌名二次部署自用</span></li>
+            <li><strong>2026 X 风控避坑与申诉手册</strong><br /><span style="font-size:12.5px;color:var(--ink-muted);">含高危词库与安全发帖节奏表</span></li>
+            <li><strong>25 个高书签率长文/推文模板</strong><br /><span style="font-size:12.5px;color:var(--ink-muted);">实测拆解、复盘与工具发布专用</span></li>
+            <li><strong>一人公司接单与收款 SOP</strong><br /><span style="font-size:12.5px;color:var(--ink-muted);">Gumroad / Lemon Squeezy 实操清单</span></li>
+          </ul>
+        </div>
+
+        <div class="kit-price-card">
+          <span style="font-size:12.5px;font-family:var(--font-mono);color:var(--ink-muted);">EARLY BIRD · 一次性买断</span>
+          <div class="price-row">
+            <span class="price-now">$19</span>
+            <span class="price-old">$39</span>
+          </div>
+          <p style="margin:0 0 18px;font-size:13px;color:var(--ink-secondary);">包含所有后续新增小工具与模板升级，无订阅月费。</p>
+          <a href="#custom" class="btn btn-accent" style="width:100%;" id="btnBuyKit">预约早鸟名额 / 即将上架 Gumroad</a>
+          <p style="margin:12px 0 0;font-size:12px;color:var(--ink-muted);text-align:center;">上架后替换为你的 Gumroad / Lemon Squeezy 收款链接</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- L3: Custom Service & Brief Generator -->
+    <section class="section" id="custom">
+      <div class="section-head">
+        <div>
+          <div class="section-label">03 / BESPOKE STUDIO SERVICE</div>
+          <h2 class="section-title">48 小时轻定制：把你的痛点做成专属工具</h2>
+        </div>
+        <span style="font-size:13.5px;color:var(--ink-muted);">需求清晰、一口价透明交付、不满意原路退定金。</span>
+      </div>
+
+      <div class="service-grid">
+        <div class="card tier-card">
+          <div>
+            <span class="tag">轻量版</span>
+            <div class="tier-price">$99</div>
+            <h3 style="margin:0 0 8px;font-size:16px;">个人高转化作品集 / 接单落地页</h3>
+            <ul class="tier-features">
+              <li>瑞士极简风专属单页网站（适配手机+电脑）</li>
+              <li>内置引流钩子展示与互动需求表单</li>
+              <li>含免费托管部署教程（零服务器月费）</li>
+              <li>48 小时内交付完整源码</li>
+            </ul>
+          </div>
+          <button type="button" class="btn btn-outline btn-sm" onclick="selectTier('个人高转化接单落地页（$99）')">选择此档位生成需求单</button>
+        </div>
+
+        <div class="card tier-card" style="border-color:var(--accent);">
+          <div>
+            <span class="tag tag-accent">最受欢迎</span>
+            <div class="tier-price">$199</div>
+            <h3 style="margin:0 0 8px;font-size:16px;">专属引流微工具 / 自动化工作流</h3>
+            <ul class="tier-features">
+              <li>为你所在垂类定制 1 款免费引流网页小工具</li>
+              <li>或搭建 1 套内容/数据处理一键自动化脚本</li>
+              <li>深度融入你的品牌署名与私域转化入口</li>
+              <li>交付源码 + 1 次免费迭代微调</li>
+            </ul>
+          </div>
+          <button type="button" class="btn btn-accent btn-sm" onclick="selectTier('专属引流微工具 / 自动化工作流（$199）')">选择此档位生成需求单</button>
+        </div>
+
+        <div class="card tier-card">
+          <div>
+            <span class="tag">深度版</span>
+            <div class="tier-price">$399</div>
+            <h3 style="margin:0 0 8px;font-size:16px;">多工具组合 + 行业数据研报套装</h3>
+            <ul class="tier-features">
+              <li>品牌落地页 + 2 款垂直行业微工具打包</li>
+              <li>配套 1 份深度竞品/细分市场调研报告</li>
+              <li>包含上线推广推文脚本与视觉卡片模板</li>
+              <li>5 个工作日内分阶段验收交付</li>
+            </ul>
+          </div>
+          <button type="button" class="btn btn-outline btn-sm" onclick="selectTier('多工具组合 + 行业研报套装（$399）')">选择此档位生成需求单</button>
+        </div>
+      </div>
+
+      <!-- Interactive DM Brief Generator -->
+      <div class="card brief-builder">
+        <div class="form-grid">
+          <div>
+            <h3 style="margin:0 0 4px;font-size:18px;">30 秒生成标准定制需求单</h3>
+            <p style="margin:0;font-size:13.5px;color:var(--ink-secondary);">填好以下 3 项，右侧自动生成清晰的需求摘要，复制后直接发我 X 私信即可免费评估。</p>
+          </div>
+          <div class="form-field">
+            <label for="bfTier">意向服务档位</label>
+            <select id="bfTier">
+              <option value="个人高转化接单落地页（$99）">个人高转化接单落地页（$99）</option>
+              <option value="专属引流微工具 / 自动化工作流（$199）" selected>专属引流微工具 / 自动化工作流（$199）</option>
+              <option value="多工具组合 + 行业研报套装（$399）">多工具组合 + 行业研报套装（$399）</option>
+              <option value="早鸟预约《创作者效率工具箱》（$19）">早鸟预约《创作者效率工具箱》（$19）</option>
+            </select>
+          </div>
+          <div class="form-field">
+            <label for="bfNiche">你的行业或账号方向</label>
+            <input id="bfNiche" type="text" placeholder="例如：跨境独立站选品 / AI 教程博主 / 美股复盘" />
+          </div>
+          <div class="form-field">
+            <label for="bfPain">你想解决的重复痛点（或想做的工具想法）</label>
+            <textarea id="bfPain" rows="3" placeholder="例如：每天整理 20 条英文资讯再翻译排版很耗时，想做一个自动格式化并生成中文卡片的小网页"></textarea>
+          </div>
+        </div>
+
+        <div class="brief-output">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <strong style="font-size:13.5px;">可直接发送的 X 私信模板</strong>
+            <span class="tag">免费评估 · 12h 内回复</span>
+          </div>
+          <div class="brief-preview" id="briefPreview"></div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-primary btn-sm" id="btnCopyBrief">一键复制私信文案</button>
+            <a href="https://x.com/CraftDeskLab" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm" id="btnGoX">去 X 私信 @CraftDeskLab →</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span>© 2026 简造工坊 CraftDesk · <a href="https://x.com/CraftDeskLab" target="_blank" rel="noopener noreferrer" style="color:var(--ink);font-weight:600;">@CraftDeskLab</a></span>
+      <div style="display:flex;gap:18px;">
+        <a href="./threadcraft.html">ThreadCraft 工具</a>
+        <a href="#custom">定制合作</a>
+      </div>
+    </div>
+  </footer>
+
+  <div class="toast" id="toast">已复制</div>
+
+  <script>
+    const bfTier = document.getElementById('bfTier');
+    const bfNiche = document.getElementById('bfNiche');
+    const bfPain = document.getElementById('bfPain');
+    const briefPreview = document.getElementById('briefPreview');
+    const toast = document.getElementById('toast');
+
+    function showToast(msg) {
+      toast.textContent = msg;
+      toast.classList.add('show');
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => toast.classList.remove('show'), 2200);
+    }
+
+    function updateBrief() {
+      const tier = bfTier.value;
+      const niche = bfNiche.value.trim() || '（填写你的领域，如：AI 提效 / 跨境出海）';
+      const pain = bfPain.value.trim() || '（简述你希望自动化的流程或想做的轻量工具）';
+      briefPreview.textContent =
+`你好，来自简造工坊落地页，想咨询定制/产品：
+
+【意向方案】${tier}
+【我的领域】${niche}
+【核心需求】${pain}
+
+方便评估一下大概工期和可行性吗？`;
+    }
+
+    window.selectTier = function(val) {
+      bfTier.value = val;
+      updateBrief();
+      document.getElementById('bfNiche').focus();
+      showToast('已切换档位，请完善下方需求');
+    };
+
+    bfTier.addEventListener('change', updateBrief);
+    bfNiche.addEventListener('input', updateBrief);
+    bfPain.addEventListener('input', updateBrief);
+
+    document.getElementById('btnCopyBrief').addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(briefPreview.textContent);
+      } catch {
+        const ta = document.createElement('textarea');
+        ta.value = briefPreview.textContent;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+      }
+      showToast('已复制私信需求单，直接粘贴发 X 私信即可');
+    });
+
+    updateBrief();
+  </script>
+</body>
+</html>

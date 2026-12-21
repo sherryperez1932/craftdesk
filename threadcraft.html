@@ -1,0 +1,1082 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ThreadCraft — X 长文切分、2026 风控体检与金句卡片生成器 | 简造工坊</title>
+  <meta name="description" content="专为中文 X 蓝V创作者打造的离线长文排版工具：精确 X 权重字符计算、语义自动切分推文串、2026 风控自检雷达与高清首贴金句卡片导出。" />
+  <link rel="stylesheet" href="./styles.css" />
+  <style>
+    .tool-hero {
+      padding: 36px 0 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 28px;
+    }
+
+    .tool-hero h1 {
+      margin: 8px 0 6px;
+      font-family: var(--font-serif);
+      font-size: clamp(24px, 3.2vw, 34px);
+      line-height: 1.25;
+      letter-spacing: -0.02em;
+    }
+
+    .tool-hero p {
+      margin: 0;
+      color: var(--ink-secondary);
+      max-width: 660px;
+      font-size: 14px;
+    }
+
+    .workspace-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+      gap: 24px;
+      align-items: start;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-xs);
+      overflow: hidden;
+    }
+
+    .panel-head {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface-hover);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .panel-title {
+      font-size: 14px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .panel-body {
+      padding: 18px;
+    }
+
+    .editor-textarea {
+      width: 100%;
+      min-height: 320px;
+      padding: 14px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--bg);
+      font-size: 14.5px;
+      line-height: 1.75;
+      resize: vertical;
+      outline: none;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .editor-textarea:focus {
+      border-color: var(--ink);
+      background: var(--surface);
+    }
+
+    .controls-bar {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 12px;
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+    }
+
+    .field label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--ink-muted);
+      margin-bottom: 6px;
+      font-weight: 500;
+    }
+
+    .field select,
+    .field input[type="text"],
+    .field input[type="range"] {
+      width: 100%;
+    }
+
+    .field select,
+    .field input[type="text"] {
+      padding: 7px 10px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      font-size: 13px;
+      outline: none;
+    }
+
+    .field select:focus,
+    .field input[type="text"]:focus {
+      border-color: var(--ink);
+    }
+
+    .toggle-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      margin-top: 14px;
+      font-size: 13px;
+      color: var(--ink-secondary);
+    }
+
+    .toggle-row label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+    }
+
+    .toggle-row input[type="checkbox"] {
+      accent-color: var(--accent);
+      width: 15px;
+      height: 15px;
+    }
+
+    /* Risk Radar */
+    .radar-box {
+      margin-top: 16px;
+      padding: 14px 16px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg);
+    }
+
+    .radar-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .radar-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      font-size: 13px;
+    }
+
+    .radar-item {
+      padding: 8px 10px;
+      border-radius: var(--radius-sm);
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      line-height: 1.5;
+    }
+
+    .radar-item.ok { background: var(--ok-soft); color: var(--ok); }
+    .radar-item.warn { background: var(--warn-soft); color: var(--warn); }
+    .radar-item.danger { background: var(--danger-soft); color: var(--danger); }
+
+    /* Tabs on right panel */
+    .tabs {
+      display: flex;
+      gap: 4px;
+      background: var(--bg-subtle);
+      padding: 4px;
+      border-radius: var(--radius-sm);
+    }
+
+    .tab-btn {
+      border: none;
+      background: transparent;
+      padding: 6px 12px;
+      border-radius: 4px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--ink-secondary);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .tab-btn.active {
+      background: var(--surface);
+      color: var(--ink);
+      font-weight: 600;
+      box-shadow: var(--shadow-xs);
+    }
+
+    /* Thread Preview Cards */
+    .thread-list {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .tweet-card {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 14px 16px;
+      background: var(--surface);
+      position: relative;
+      transition: border-color 0.15s ease;
+    }
+
+    .tweet-card:hover {
+      border-color: var(--border-strong);
+    }
+
+    .tweet-card.reply-card {
+      border-style: dashed;
+      background: var(--bg);
+    }
+
+    .tweet-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+      font-size: 12px;
+      color: var(--ink-muted);
+    }
+
+    .tweet-author {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .tweet-avatar {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 1px solid var(--border);
+    }
+
+    .tweet-text {
+      white-space: pre-wrap;
+      word-break: break-word;
+      font-size: 14px;
+      line-height: 1.65;
+      color: var(--ink);
+      margin: 0 0 12px;
+    }
+
+    .tweet-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--bg-subtle);
+      font-family: var(--font-mono);
+      font-size: 12px;
+    }
+
+    .char-meter {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .char-bar {
+      width: 68px;
+      height: 5px;
+      background: var(--bg-subtle);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+
+    .char-bar-fill {
+      height: 100%;
+      background: var(--ok);
+      transition: width 0.2s ease;
+    }
+
+    .char-bar-fill.near { background: var(--warn); }
+    .char-bar-fill.over { background: var(--danger); }
+
+    /* Quote Card Studio */
+    .card-studio {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .canvas-stage {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #quoteCanvas {
+      max-width: 100%;
+      height: auto;
+      border-radius: 6px;
+      box-shadow: var(--shadow-md);
+    }
+
+    .theme-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .pill-choice {
+      padding: 6px 12px;
+      font-size: 12.5px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      border-radius: 99px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .pill-choice.active {
+      background: var(--ink);
+      color: #FFFFFF;
+      border-color: var(--ink);
+    }
+
+    .stat-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      color: var(--ink-secondary);
+    }
+
+    .stat-strip strong {
+      color: var(--ink);
+    }
+
+    @media (max-width: 960px) {
+      .workspace-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="./index.html">
+        <img class="brand-mark" src="./assets/avatar.jpg" alt="简造工坊 Logo" />
+        <span class="brand-name">简造工坊 <span class="brand-sub">CraftDesk</span></span>
+      </a>
+      <nav class="nav-links">
+        <a href="./index.html#tools">免费工具</a>
+        <a href="./threadcraft.html" class="active">ThreadCraft</a>
+        <a href="./index.html#kit">效率工具箱</a>
+        <a href="./index.html#custom" class="btn btn-primary btn-sm">定制工作流</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="tool-hero">
+      <div>
+        <span class="tag tag-accent">TOOL #01 · 完全免费离线可用</span>
+        <h1>ThreadCraft · X 长文切分与 2026 风控体检</h1>
+        <p>严格按 X 权重字符规则自动切分推文串，一键排查裸链、诱导词与粗口风控隐患，顺手生成高停留率首贴金句卡片 PNG。</p>
+      </div>
+      <div class="stat-strip" id="globalStats">
+        <span>总计 <strong id="statPosts">0</strong> 条推文</span>
+        <span>权重字符 <strong id="statChars">0</strong></span>
+        <span>风控状态 <strong id="statRisk">检测中</strong></span>
+      </div>
+    </section>
+
+    <section class="workspace-grid">
+      <!-- Left: Input & Settings & Radar -->
+      <div class="panel">
+        <div class="panel-head">
+          <div class="panel-title">输入原始长文（支持用 --- 手动分页）</div>
+          <div style="display:flex;gap:8px;">
+            <button type="button" class="btn btn-outline btn-xs" id="btnSample">载入范例</button>
+            <button type="button" class="btn btn-outline btn-xs" id="btnBreath">一键呼吸感分段</button>
+            <button type="button" class="btn btn-outline btn-xs" id="btnClear">清空</button>
+          </div>
+        </div>
+        <div class="panel-body">
+          <textarea id="sourceInput" class="editor-textarea" placeholder="把你的公众号文章、灵感草稿或干货笔记粘贴在这里..."></textarea>
+
+          <div class="controls-bar">
+            <div class="field">
+              <label for="limitRange">单条权重上限 <span id="limitVal" style="font-family:var(--font-mono);color:var(--ink);">260</span></label>
+              <input id="limitRange" type="range" min="180" max="280" step="5" value="260" />
+            </div>
+            <div class="field">
+              <label for="numStyle">序号风格</label>
+              <select id="numStyle">
+                <option value="slash">1/5 极简分数</option>
+                <option value="thread">🧵 1. 推文串风</option>
+                <option value="bracket">[01] 极客方括号</option>
+                <option value="none">不加序号</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="handleInput">预览与卡片署名</label>
+              <input id="handleInput" type="text" value="@CraftDeskLab" placeholder="@你的X账号" />
+            </div>
+          </div>
+
+          <div class="toggle-row">
+            <label><input type="checkbox" id="chkExtractLinks" checked /> 自动剥离正文裸链到独立评论贴（防降权）</label>
+            <label><input type="checkbox" id="chkOutro" /> 末条追加克制型关注尾注</label>
+          </div>
+
+          <div class="radar-box">
+            <div class="radar-head">
+              <strong style="font-size:13px;">2026.12 X 原创变现风控自检雷达</strong>
+              <span class="tag tag-ok" id="radarBadge">全部通过</span>
+            </div>
+            <ul class="radar-list" id="radarList"></ul>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Thread Output & Quote Card Generator -->
+      <div class="panel">
+        <div class="panel-head">
+          <div class="tabs" role="tablist">
+            <button type="button" class="tab-btn active" data-tab="thread">推文串预览</button>
+            <button type="button" class="tab-btn" data-tab="card">首贴金句卡片 PNG</button>
+          </div>
+          <div style="display:flex;gap:8px;">
+            <button type="button" class="btn btn-accent btn-xs" id="btnCopyAll">复制全部推文</button>
+          </div>
+        </div>
+
+        <div class="panel-body">
+          <!-- Tab 1: Thread Preview -->
+          <div id="tabThread">
+            <div class="thread-list" id="threadList"></div>
+          </div>
+
+          <!-- Tab 2: Quote Card Generator -->
+          <div id="tabCard" style="display:none;">
+            <div class="card-studio">
+              <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;align-items:center;">
+                <div class="theme-pills" id="cardThemes">
+                  <button type="button" class="pill-choice active" data-theme="paper">宣纸简造</button>
+                  <button type="button" class="pill-choice" data-theme="ink">深夜墨稿</button>
+                  <button type="button" class="pill-choice" data-theme="oat">燕麦书页</button>
+                </div>
+                <div class="theme-pills" id="cardRatios">
+                  <button type="button" class="pill-choice active" data-ratio="4:5">4:5 竖图（高占屏）</button>
+                  <button type="button" class="pill-choice" data-ratio="16:9">16:9 横图</button>
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="cardTitle">卡片主标题 <button type="button" class="btn btn-outline btn-xs" id="btnSyncCard">从第 1 条推文一键填入</button></label>
+                <input id="cardTitle" type="text" value="2026 年底做 X 蓝V，别再掉进这 3 个老坑" />
+              </div>
+
+              <div class="field">
+                <label for="cardBody">卡片核心要点（支持换行，建议 40–100 字）</label>
+                <textarea id="cardBody" class="editor-textarea" style="min-height:110px;">1. 回复区曝光已彻底不计入分润，别再花 3 小时盲目水评论。
+2. 互助群与高频自我引用，是 12 月暂停变现浪潮的头号重灾区。
+3. 真正的杠杆不是官方分润，而是用免费工具吸引高净值蓝V粉，再承接数字产品与轻定制。</textarea>
+              </div>
+
+              <div class="canvas-stage">
+                <canvas id="quoteCanvas" width="1200" height="1500"></canvas>
+              </div>
+
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+                <span style="font-size:12px;color:var(--ink-muted);">提示：4:5 高清卡片在 X 主页时间线极易满足 ≥50% 屏幕可见要求。</span>
+                <button type="button" class="btn btn-primary btn-sm" id="btnDownloadCard">下载高清 PNG 卡片</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span>© 2026 简造工坊 CraftDesk · 全部计算均在你的浏览器本地完成，不上传任何稿件数据。</span>
+      <a href="./index.html#custom" style="color:var(--accent);font-weight:600;">需要定制专属创作者工具？查看工坊服务 →</a>
+    </div>
+  </footer>
+
+  <div class="toast" id="toast">已复制到剪贴板</div>
+
+  <script>
+    const SAMPLE_TEXT = `做 X 蓝V 三个月，我发现 90% 的中文新手还在用 2024 年的过时打法。
+
+2026 年 9 月之后，旧的创作者分成计划已经彻底关闭，取而代之的是「原创内容奖励计划（Original Content Rewards）」。
+
+最重要的变化只有 3 条：
+第一，回复区曝光彻底不计入申请门槛和收益，靠评论区到处刷存在感已经行不通。
+第二，只有蓝V付费用户在首页时间线（Home Timeline）刷到且帖子露出 ≥50% 的去重曝光才算有效曝光。
+第三，搬运视频、轻度剪辑、互助群互刷，在 12 月初已经触发了大规模暂停变现。
+
+所以，普通人从 0 起号的正确姿势，根本不是去卷日更 20 条情绪段子，而是用「真交付」换「高浓度蓝V关注」：
+- 每周稳定输出 1 个能直接省时间的轻量工具或工作流模板
+- 用长文和清晰配图拉高首页停留时长与自然书签率
+- 把正文里的外链剥离到第 1 条评论区，比如我的工具合集 https://example.com/craftdesk
+
+顺手提醒：千万别在开头写粗口脏话（哪怕打星号），也别发“快点赞转发互关”这种诱导词，稳稳守住原创与克制，流量和转化都会更持久。`;
+
+    const URL_REGEX = /https?:\/\/[^\s\u4e00-\u9fa5，。！？；：、）)]+/gi;
+    const PROFANITY_REGEX = /(f\*+ck|sh\*+t|b\*+tch|fuck|shit|damn|卧槽|我操|草泥马|他妈的|牛逼|装逼|sb|傻逼|艹)/gi;
+    const BAIT_REGEX = /(互关|互粉|互赞|互评|let'?s\s+connect|follow\s+for\s+follow|f4f|快转发|一键三连|评论区扣\s*1|点个赞再走|赶紧收藏转发)/gi;
+
+    const els = {
+      source: document.getElementById('sourceInput'),
+      limitRange: document.getElementById('limitRange'),
+      limitVal: document.getElementById('limitVal'),
+      numStyle: document.getElementById('numStyle'),
+      handle: document.getElementById('handleInput'),
+      chkLinks: document.getElementById('chkExtractLinks'),
+      chkOutro: document.getElementById('chkOutro'),
+      threadList: document.getElementById('threadList'),
+      radarList: document.getElementById('radarList'),
+      radarBadge: document.getElementById('radarBadge'),
+      statPosts: document.getElementById('statPosts'),
+      statChars: document.getElementById('statChars'),
+      statRisk: document.getElementById('statRisk'),
+      toast: document.getElementById('toast'),
+      cardTitle: document.getElementById('cardTitle'),
+      cardBody: document.getElementById('cardBody'),
+      canvas: document.getElementById('quoteCanvas'),
+    };
+
+    let currentTweets = [];
+    let currentLinks = [];
+    let cardTheme = 'paper';
+    let cardRatio = '4:5';
+
+    function showToast(msg) {
+      els.toast.textContent = msg;
+      els.toast.classList.add('show');
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => els.toast.classList.remove('show'), 2200);
+    }
+
+    // Accurate X weighted character length: URLs = 23, CJK/wide/emoji = 2, ASCII = 1
+    function xWeight(str) {
+      if (!str) return 0;
+      const urls = str.match(URL_REGEX) || [];
+      let stripped = str.replace(URL_REGEX, '');
+      let total = urls.length * 23;
+      for (const ch of stripped) {
+        const code = ch.codePointAt(0);
+        if (code > 0x10FF) {
+          total += 2;
+        } else {
+          total += 1;
+        }
+      }
+      return total;
+    }
+
+    function formatPrefix(idx, total, style) {
+      if (total <= 1 || style === 'none') return '';
+      if (style === 'slash') return `${idx + 1}/${total}\n`;
+      if (style === 'thread') return idx === 0 ? `🧵 1/${total}\n` : `${idx + 1}. `;
+      if (style === 'bracket') return `[${String(idx + 1).padStart(2, '0')}/${String(total).padStart(2, '0')}]\n`;
+      return '';
+    }
+
+    function splitLongSegment(seg, maxW) {
+      if (xWeight(seg) <= maxW) return [seg];
+      const sentences = seg.match(/[^。！？!?\n]+[。！？!?\n]*/g) || [seg];
+      const chunks = [];
+      let buf = '';
+      for (const s of sentences) {
+        if (xWeight(buf + s) <= maxW) {
+          buf += s;
+        } else {
+          if (buf.trim()) chunks.push(buf.trim());
+          if (xWeight(s) <= maxW) {
+            buf = s;
+          } else {
+            // Character-level fallback
+            let part = '';
+            for (const ch of s) {
+              if (xWeight(part + ch) > maxW) {
+                chunks.push(part.trim());
+                part = ch;
+              } else {
+                part += ch;
+              }
+            }
+            buf = part;
+          }
+        }
+      }
+      if (buf.trim()) chunks.push(buf.trim());
+      return chunks;
+    }
+
+    function buildThread(rawText) {
+      const limit = Number(els.limitRange.value);
+      const reserve = els.numStyle.value === 'none' ? 0 : 10;
+      const effectiveMax = Math.max(120, limit - reserve);
+
+      currentLinks = [];
+      let working = rawText.trim();
+      if (!working) return [];
+
+      if (els.chkLinks.checked) {
+        working = working.replace(URL_REGEX, (m) => {
+          currentLinks.push(m);
+          return '（链接见首条评论）';
+        });
+      }
+
+      // Respect manual '---' breaks first
+      const sections = working.split(/\n\s*---+\s*\n/);
+      const rawPosts = [];
+
+      for (const sec of sections) {
+        const paragraphs = sec.split(/\n{2,}/).map(p => p.trim()).filter(Boolean);
+        let current = '';
+        for (const p of paragraphs) {
+          const candidate = current ? `${current}\n\n${p}` : p;
+          if (xWeight(candidate) <= effectiveMax) {
+            current = candidate;
+          } else {
+            if (current) {
+              rawPosts.push(current);
+              current = '';
+            }
+            if (xWeight(p) <= effectiveMax) {
+              current = p;
+            } else {
+              const splitParts = splitLongSegment(p, effectiveMax);
+              for (let i = 0; i < splitParts.length; i++) {
+                if (i === splitParts.length - 1) {
+                  current = splitParts[i];
+                } else {
+                  rawPosts.push(splitParts[i]);
+                }
+              }
+            }
+          }
+        }
+        if (current) rawPosts.push(current);
+      }
+
+      if (els.chkOutro.checked && rawPosts.length > 0) {
+        const outro = `如果这套拆解对你有帮助，欢迎关注 ${els.handle.value || '@CraftDeskLab'}，每周持续分享 1 个开箱即用的创作者提效工具。`;
+        const last = rawPosts[rawPosts.length - 1];
+        if (xWeight(`${last}\n\n${outro}`) <= effectiveMax) {
+          rawPosts[rawPosts.length - 1] = `${last}\n\n${outro}`;
+        } else {
+          rawPosts.push(outro);
+        }
+      }
+
+      const total = rawPosts.length;
+      return rawPosts.map((body, idx) => `${formatPrefix(idx, total, els.numStyle.value)}${body}`);
+    }
+
+    function runRiskRadar(rawText, tweets) {
+      const checks = [];
+      const urlsInRaw = rawText.match(URL_REGEX) || [];
+      const profanities = rawText.match(PROFANITY_REGEX) || [];
+      const baits = rawText.match(BAIT_REGEX) || [];
+      const denseParas = rawText.split(/\n+/).filter(p => p.trim().length > 75);
+      const overLimit = tweets.filter(t => xWeight(t) > 280);
+
+      if (urlsInRaw.length > 0 && !els.chkLinks.checked) {
+        checks.push({
+          level: 'warn',
+          text: `检测到正文含 ${urlsInRaw.length} 个外链裸链。2026 规则下正文裸链易降权且可能触发 Spam 风险，建议勾选「自动剥离正文裸链」。`
+        });
+      } else if (urlsInRaw.length > 0 && els.chkLinks.checked) {
+        checks.push({
+          level: 'ok',
+          text: `已安全剥离 ${urlsInRaw.length} 个外链至独立评论区卡片，主贴无裸链风险。`
+        });
+      }
+
+      if (profanities.length > 0) {
+        const uniq = [...new Set(profanities)].slice(0, 4).join('、');
+        checks.push({
+          level: 'danger',
+          text: `发现敏感/粗口词汇（${uniq}）：2026.12 风控严查 Sensitive content，即便打星号也可能导致整号暂停广告分润，请替换。`
+        });
+      }
+
+      if (baits.length > 0) {
+        const uniq = [...new Set(baits)].slice(0, 4).join('、');
+        checks.push({
+          level: 'danger',
+          text: `发现高危互动诱导词（${uniq}）：极易命中 Spam / Inauthentic behavior 规则，建议删除或改为克制的价值陈述。`
+        });
+      }
+
+      if (denseParas.length > 0) {
+        checks.push({
+          level: 'warn',
+          text: `有 ${denseParas.length} 个段落超过 75 字无换行，手机端阅读压迫感强。可点击上方「一键呼吸感分段」提升停留时长。`
+        });
+      }
+
+      if (overLimit.length > 0) {
+        checks.push({
+          level: 'danger',
+          text: `有 ${overLimit.length} 条推文超过 X 280 权重字符硬上限，请调低单条上限或手动加 --- 分页。`
+        });
+      }
+
+      if (checks.length === 0) {
+        checks.push({
+          level: 'ok',
+          text: '未检测到裸链、粗口、诱导词或超长段落，完全符合 2026.12 原创内容安全规范。'
+        });
+      }
+
+      const hasDanger = checks.some(c => c.level === 'danger');
+      const hasWarn = checks.some(c => c.level === 'warn');
+
+      els.radarBadge.className = 'tag ' + (hasDanger ? 'tag-danger' : hasWarn ? 'tag-warn' : 'tag-ok');
+      els.radarBadge.textContent = hasDanger ? '存在高危风险' : hasWarn ? '建议优化' : '风控绿灯';
+      els.statRisk.textContent = hasDanger ? '高危' : hasWarn ? '注意' : '安全';
+      els.statRisk.style.color = hasDanger ? 'var(--danger)' : hasWarn ? 'var(--warn)' : 'var(--ok)';
+
+      els.radarList.innerHTML = checks.map(c => `<li class="radar-item ${c.level}"><span>${c.text}</span></li>`).join('');
+    }
+
+    function renderThread() {
+      const raw = els.source.value;
+      currentTweets = buildThread(raw);
+      runRiskRadar(raw, currentTweets);
+
+      els.statPosts.textContent = currentTweets.length;
+      els.statChars.textContent = xWeight(raw);
+
+      if (currentTweets.length === 0) {
+        els.threadList.innerHTML = `<div style="text-align:center;padding:48px 16px;color:var(--ink-muted);font-size:14px;">在左侧输入长文，右侧将实时生成可直接发布的推文串。</div>`;
+        return;
+      }
+
+      const handle = els.handle.value.trim() || '@CraftDeskLab';
+      const html = currentTweets.map((text, idx) => {
+        const w = xWeight(text);
+        const pct = Math.min(100, Math.round((w / 280) * 100));
+        const fillClass = w > 280 ? 'over' : w > 250 ? 'near' : '';
+        return `
+          <article class="tweet-card">
+            <div class="tweet-meta">
+              <div class="tweet-author">
+                <img class="tweet-avatar" src="./assets/avatar.jpg" alt="" />
+                <strong style="color:var(--ink);">${escapeHtml(handle)}</strong>
+                <span>· 第 ${idx + 1} 条</span>
+              </div>
+              <button type="button" class="btn btn-outline btn-xs" onclick="copySingle(${idx})">复制此条</button>
+            </div>
+            <p class="tweet-text">${escapeHtml(text)}</p>
+            <div class="tweet-foot">
+              <div class="char-meter">
+                <div class="char-bar"><div class="char-bar-fill ${fillClass}" style="width:${pct}%"></div></div>
+                <span style="color:${w > 280 ? 'var(--danger)' : 'var(--ink-muted)'}">${w} / 280</span>
+              </div>
+              <span style="color:var(--ink-muted);">${idx === 0 ? '建议配 4:5 金句卡片图' : 'Home Timeline 友好'}</span>
+            </div>
+          </article>
+        `;
+      }).join('');
+
+      let linkCard = '';
+      if (currentLinks.length > 0) {
+        const linkText = `文中提到的工具与参考链接：\n${currentLinks.map((u, i) => `${i + 1}. ${u}`).join('\n')}`;
+        linkCard = `
+          <article class="tweet-card reply-card">
+            <div class="tweet-meta">
+              <div class="tweet-author">
+                <span class="tag tag-accent">防降权评论贴</span>
+                <span>发完主贴后，粘贴在首条回复</span>
+              </div>
+              <button type="button" class="btn btn-outline btn-xs" id="btnCopyLinks">复制链接评论</button>
+            </div>
+            <p class="tweet-text">${escapeHtml(linkText)}</p>
+          </article>
+        `;
+      }
+
+      els.threadList.innerHTML = html + linkCard;
+
+      const copyLinksBtn = document.getElementById('btnCopyLinks');
+      if (copyLinksBtn) {
+        copyLinksBtn.addEventListener('click', () => {
+          const linkText = `文中提到的工具与参考链接：\n${currentLinks.map((u, i) => `${i + 1}. ${u}`).join('\n')}`;
+          copyText(linkText, '已复制评论区链接文案');
+        });
+      }
+    }
+
+    function escapeHtml(s) {
+      return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    async function copyText(str, msg) {
+      try {
+        await navigator.clipboard.writeText(str);
+        showToast(msg || '已复制到剪贴板');
+      } catch {
+        const ta = document.createElement('textarea');
+        ta.value = str;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showToast(msg || '已复制到剪贴板');
+      }
+    }
+
+    window.copySingle = function(idx) {
+      if (currentTweets[idx]) copyText(currentTweets[idx], `已复制第 ${idx + 1} 条推文`);
+    };
+
+    // Quote Card Canvas Renderer
+    const CARD_THEMES = {
+      paper: { bg: '#F8F7F4', card: '#FFFFFF', border: '#E4E0D8', ink: '#171717', sub: '#52524E', muted: '#8A8880', accent: '#C84B31' },
+      ink: { bg: '#141413', card: '#1D1D1B', border: '#2E2E2A', ink: '#F5F4F0', sub: '#C7C5BD', muted: '#85837B', accent: '#E06B50' },
+      oat: { bg: '#EFECE4', card: '#FAF8F3', border: '#DDD7C9', ink: '#231F1D', sub: '#57514A', muted: '#8E867B', accent: '#B84A2E' }
+    };
+
+    function wrapCanvasLines(ctx, text, maxWidth) {
+      const paragraphs = text.split('\n');
+      const lines = [];
+      for (const para of paragraphs) {
+        if (!para.trim()) {
+          lines.push('');
+          continue;
+        }
+        let line = '';
+        for (const ch of para) {
+          const test = line + ch;
+          if (ctx.measureText(test).width > maxWidth && line) {
+            lines.push(line);
+            line = ch;
+          } else {
+            line = test;
+          }
+        }
+        if (line) lines.push(line);
+      }
+      return lines;
+    }
+
+    function drawQuoteCard() {
+      const canvas = els.canvas;
+      const ctx = canvas.getContext('2d');
+      const t = CARD_THEMES[cardTheme];
+      const isPortrait = cardRatio === '4:5';
+      const W = isPortrait ? 1200 : 1600;
+      const H = isPortrait ? 1500 : 900;
+      canvas.width = W;
+      canvas.height = H;
+
+      // Outer paper bg
+      ctx.fillStyle = t.bg;
+      ctx.fillRect(0, 0, W, H);
+
+      // Subtle grid dots
+      ctx.fillStyle = t.border;
+      for (let x = 40; x < W; x += 40) {
+        for (let y = 40; y < H; y += 40) {
+          ctx.fillRect(x, y, 2, 2);
+        }
+      }
+
+      // Inner editorial frame
+      const pad = isPortrait ? 84 : 72;
+      ctx.fillStyle = t.card;
+      ctx.strokeStyle = t.border;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(pad, pad, W - pad * 2, H - pad * 2, 20);
+      ctx.fill();
+      ctx.stroke();
+
+      // Top vermilion accent rule
+      const innerX = pad + (isPortrait ? 76 : 84);
+      const innerW = W - innerX * 2;
+      let y = pad + (isPortrait ? 92 : 76);
+
+      ctx.fillStyle = t.accent;
+      ctx.fillRect(innerX, y, 64, 6);
+
+      ctx.font = '600 24px "JetBrains Mono", monospace';
+      ctx.fillStyle = t.muted;
+      ctx.fillText('CRAFTDESK · NOTE', innerX + 82, y + 11);
+
+      // Title
+      y += isPortrait ? 90 : 74;
+      ctx.fillStyle = t.ink;
+      const titleSize = isPortrait ? 56 : 50;
+      ctx.font = `700 ${titleSize}px "Noto Serif SC", "PingFang SC", serif`;
+      const titleLines = wrapCanvasLines(ctx, els.cardTitle.value.trim() || '在这里输入你的首贴核心标题', innerW);
+      for (const l of titleLines.slice(0, 3)) {
+        ctx.fillText(l, innerX, y);
+        y += titleSize * 1.38;
+      }
+
+      // Divider
+      y += 18;
+      ctx.fillStyle = t.border;
+      ctx.fillRect(innerX, y, innerW, 2);
+      y += isPortrait ? 64 : 52;
+
+      // Body
+      ctx.fillStyle = t.sub;
+      const bodySize = isPortrait ? 36 : 31;
+      ctx.font = `400 ${bodySize}px "Noto Sans SC", "PingFang SC", sans-serif`;
+      const bodyLines = wrapCanvasLines(ctx, els.cardBody.value.trim() || '输入 3 条核心要点，让读者在首页一眼看懂你的价值。', innerW);
+      const maxBodyY = H - pad - 140;
+      for (const l of bodyLines) {
+        if (y > maxBodyY) break;
+        if (l === '') {
+          y += bodySize * 0.7;
+        } else {
+          ctx.fillText(l, innerX, y);
+          y += bodySize * 1.62;
+        }
+      }
+
+      // Footer
+      const footY = H - pad - 68;
+      ctx.fillStyle = t.border;
+      ctx.fillRect(innerX, footY - 46, innerW, 1.5);
+
+      ctx.fillStyle = t.ink;
+      ctx.font = '600 26px "JetBrains Mono", "Noto Sans SC", sans-serif';
+      const handleStr = els.handle.value.trim() || '@CraftDeskLab';
+      ctx.fillText(handleStr, innerX, footY);
+
+      ctx.fillStyle = t.muted;
+      ctx.font = '500 22px "Noto Sans SC", sans-serif';
+      const rightTag = '简造工坊 · 原创干货卡片';
+      const tagW = ctx.measureText(rightTag).width;
+      ctx.fillText(rightTag, innerX + innerW - tagW, footY);
+    }
+
+    // Event bindings
+    els.source.addEventListener('input', renderThread);
+    els.limitRange.addEventListener('input', () => {
+      els.limitVal.textContent = els.limitRange.value;
+      renderThread();
+    });
+    els.numStyle.addEventListener('change', renderThread);
+    els.handle.addEventListener('input', () => { renderThread(); drawQuoteCard(); });
+    els.chkLinks.addEventListener('change', renderThread);
+    els.chkOutro.addEventListener('change', renderThread);
+
+    document.getElementById('btnSample').addEventListener('click', () => {
+      els.source.value = SAMPLE_TEXT;
+      renderThread();
+      showToast('已载入 2026 范例长文');
+    });
+
+    document.getElementById('btnClear').addEventListener('click', () => {
+      els.source.value = '';
+      renderThread();
+    });
+
+    document.getElementById('btnBreath').addEventListener('click', () => {
+      const txt = els.source.value.trim();
+      if (!txt) return;
+      const formatted = txt
+        .replace(/([。！？])(?=[^\n”"」])/g, '$1\n\n')
+        .replace(/\n{3,}/g, '\n\n');
+      els.source.value = formatted;
+      renderThread();
+      showToast('已按阅读呼吸感优化分段');
+    });
+
+    document.getElementById('btnCopyAll').addEventListener('click', () => {
+      if (currentTweets.length === 0) return;
+      let out = currentTweets.map((t, i) => `【第 ${i + 1} 条】\n${t}`).join('\n\n──────────\n\n');
+      if (currentLinks.length > 0) {
+        out += `\n\n──────────\n\n【首条评论区放链接】\n${currentLinks.join('\n')}`;
+      }
+      copyText(out, `已复制全部 ${currentTweets.length} 条推文`);
+    });
+
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        const target = btn.dataset.tab;
+        document.getElementById('tabThread').style.display = target === 'thread' ? 'block' : 'none';
+        document.getElementById('tabCard').style.display = target === 'card' ? 'block' : 'none';
+        if (target === 'card') drawQuoteCard();
+      });
+    });
+
+    document.querySelectorAll('#cardThemes .pill-choice').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#cardThemes .pill-choice').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        cardTheme = btn.dataset.theme;
+        drawQuoteCard();
+      });
+    });
+
+    document.querySelectorAll('#cardRatios .pill-choice').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#cardRatios .pill-choice').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        cardRatio = btn.dataset.ratio;
+        drawQuoteCard();
+      });
+    });
+
+    els.cardTitle.addEventListener('input', drawQuoteCard);
+    els.cardBody.addEventListener('input', drawQuoteCard);
+
+    document.getElementById('btnSyncCard').addEventListener('click', () => {
+      if (currentTweets.length === 0) return;
+      const lines = currentTweets[0].replace(/^(\d+\/\d+|🧵 \d+\/\d+|\[\d+\/\d+\])\s*/, '').split('\n').filter(Boolean);
+      els.cardTitle.value = (lines[0] || '').slice(0, 36);
+      els.cardBody.value = lines.slice(1).join('\n') || currentTweets.slice(1, 3).join('\n\n').slice(0, 140);
+      drawQuoteCard();
+      showToast('已同步第 1 条推文到卡片');
+    });
+
+    document.getElementById('btnDownloadCard').addEventListener('click', () => {
+      drawQuoteCard();
+      const link = document.createElement('a');
+      link.download = `craftdesk-card-${Date.now()}.png`;
+      link.href = els.canvas.toDataURL('image/png');
+      link.click();
+      showToast('高清 PNG 卡片已开始下载');
+    });
+
+    // Init
+    els.source.value = SAMPLE_TEXT;
+    renderThread();
+    drawQuoteCard();
+  </script>
+</body>
+</html>
