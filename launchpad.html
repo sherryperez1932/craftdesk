@@ -22,6 +22,38 @@
       font-family: var(--font-serif);
       font-size: 28px;
     }
+    .mode-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 18px;
+      margin-bottom: 16px;
+    }
+    .mode-switch {
+      display: inline-flex;
+      gap: 6px;
+      background: var(--bg-subtle);
+      padding: 4px;
+      border-radius: var(--radius-sm);
+    }
+    .mode-btn {
+      border: none;
+      background: transparent;
+      padding: 7px 14px;
+      border-radius: 4px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--ink-secondary);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .mode-btn.active {
+      background: var(--ink);
+      color: #FFFFFF;
+      font-weight: 600;
+    }
     .lp-post {
       padding: 20px;
       margin-bottom: 18px;
@@ -54,6 +86,19 @@
       font-size: 14px;
       line-height: 1.7;
     }
+    .lp-item-foot {
+      margin-top: 10px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--ink-muted);
+    }
+    .w-ok { color: var(--ok); font-weight: 600; }
+    .w-over { color: var(--danger); font-weight: 600; }
   </style>
 </head>
 <body>
@@ -75,10 +120,21 @@
       <div>
         <span class="tag tag-accent">@CraftDeskLab · 独立浏览器直发版</span>
         <h1>一键直发推文控制台</h1>
-        <p style="margin:0;color:var(--ink-secondary);font-size:14px;">在独立浏览器中打开本页时，点击「去 X 一键发布」可直接新标签拉起你的 X 发推框并自动填好全文。</p>
+        <p style="margin:0;color:var(--ink-secondary);font-size:14px;">支持未开蓝V（≤280 字符自动分条）与蓝V长贴双模式；点击「去 X 一键发布」直接拉起发推框。</p>
       </div>
       <div style="font-family:var(--font-mono);font-size:13px;">发布进度：<strong id="progressText">0 / 5</strong></div>
     </section>
+
+    <div class="card mode-bar">
+      <div>
+        <strong style="font-size:13.5px;display:block;">账号发推字数模式</strong>
+        <span id="modeHint" style="font-size:12.5px;color:var(--ink-muted);">当前：普通号安全版（每条严格 ≤280 权重字符，现在未开蓝V也可直接发）</span>
+      </div>
+      <div class="mode-switch" role="tablist">
+        <button type="button" class="mode-btn active" data-mode="standard">普通号 ≤280 字符</button>
+        <button type="button" class="mode-btn" data-mode="premium">蓝V 长贴模式</button>
+      </div>
+    </div>
 
     <div class="card" style="padding:16px 18px;margin-bottom:20px;">
       <label for="siteUrl" style="display:block;font-size:13px;font-weight:600;margin-bottom:8px;">工坊线上网址（自动拼入首条评论防降权链接）</label>
@@ -91,21 +147,111 @@
   <div class="toast" id="toast">已复制</div>
 
   <script>
-    const POSTS = [
+    const URL_REGEX = /https?:\/\/[^\s\u4e00-\u9fa5，。！？；：、）)]+/gi;
+
+    function xWeight(str) {
+      if (!str) return 0;
+      const urls = str.match(URL_REGEX) || [];
+      const stripped = str.replace(URL_REGEX, '');
+      let total = urls.length * 23;
+      for (const ch of stripped) {
+        total += ch.codePointAt(0) > 0x10FF ? 2 : 1;
+      }
+      return total;
+    }
+
+    const POSTS_STANDARD = [
       {
-        id: 'p1', day: 'Day 10 · 置顶自我介绍', title: '90 天公开造物实验（建议置顶）',
-        tip: '建议配主页 Banner 或 4:5 宣纸风卡片图',
+        id: 'p1', day: 'Day 10 · 置顶自我介绍', title: '90 天公开造物实验（2 条短串，建议置顶第 1 条）',
+        tip: '第 1 条配主页 Banner 或 4:5 宣纸卡片；发完第 1 条后，点自己的帖子回复第 2 条',
+        items: [
+          {
+            label: '1/2（主贴 · 建议置顶）',
+            text: `1/2\n建了一个小号，打算用 90 天做一场公开实验：\n\n不搬运 AI 新闻，不贩卖焦虑，也不进互关互评群。\n\n只做一件事：每周把中文创作者与一人公司最耗时的重复动作，做成一个打开浏览器就能用的免费小工具，再公开拆解思路。`
+          },
+          {
+            label: '2/2（回复第 1 条）', isReply: true,
+            text: `2/2\n前 4 周交付清单已排好：\n1. X 长文切分 + 2026 风控自检 + 金句卡片工具（已做好，明天发）\n2. X 长文对比图/架构图生成器\n3. X 原创奖励 ROI 测算器\n4. 去油腻首贴开头工作流\n\n欢迎在评论区报你最想自动化的日常痛点，高票需求我直接做出来免费用。`
+          }
+        ]
+      },
+      {
+        id: 'p2', day: 'Day 12 · 爆款引流工具首发', title: 'ThreadCraft v1.0 上线贴（2 条主串 + 评论区链接）',
+        tip: '第 1 条强烈建议配 30 秒录屏或界面截图；第 3 条作为评论贴放免费工具地址',
+        items: [
+          {
+            label: '1/2（主贴 · 不含链接）',
+            text: `1/2\n长文搬到 X 发推文串，每次都要手动数中英文字符、切段落、做配图，太磨时间。\n\n昨晚顺手写了个纯本地网页工具 ThreadCraft v1.0，零注册、不上传数据：\n- 精确 X 权重计数（中文占 2、链接占 23）自动切分\n- 一键剥离正文裸链到首条评论，防算法降权`
+          },
+          {
+            label: '2/2（回复第 1 条）', isReply: true,
+            text: `2/2\n另外加了两个 2026 年底刚需功能：\n- 风控自检雷达：发帖前扫描粗口（含星号）、互动诱导词和过密段落\n- 4:5 高清首贴卡片导出：3 套极简纸感模板一键出 PNG，拉满主页可见面积\n\n免费在线使用地址我放在下一条评论里 👇`
+          },
+          {
+            label: '首条链接评论（回复第 2 条）', isReply: true,
+            textTemplate: (base) => `工具直接打开即用（手机/电脑通用）：\n${base}/threadcraft.html\n\n试用后如果还缺什么排版细节（比如自定义水印、卡片尺寸），欢迎评论告诉我，周末集中迭代。`
+          }
+        ]
+      },
+      {
+        id: 'p3', day: 'Day 15 · 深度干货 Thread', title: '2026 年底中文区 X 蓝V 3 个底层事实（4 条连发）',
+        tip: '每条均严格 ≤280 字符；第 1 条配 ThreadCraft 导出的 4:5 金句卡片图',
+        items: [
+          { label: '1/4（首贴）', text: `1/4\n2026 年底才开始做中文区 X 蓝V，如果还照着两年前的教程运营，大概率会白交会员费。\n\n整理了 9 月换制 + 12 月风控清洗后，新手最需要对齐的 3 个底层事实：` },
+          { label: '2/4（回复第 1 条）', isReply: true, text: `2/4\n事实一：旧“收益分成”已终结，现在叫「原创内容奖励（Original Content Rewards）」。\n\n门槛是 90 天 50 万主页合格曝光：只算蓝V用户在首页时间线看到的去重曝光，且露出面积 ≥50%。回复区曝光已彻底归零。` },
+          { label: '3/4（回复第 2 条）', isReply: true, text: `3/4\n事实二：12 月初的大规模暂停变现说明，X 已升级为账号级行为图谱风控。\n\n哪怕单条没违规，出现这些模式也会中招：\n- 互评/互赞群（回复高度集中在固定几人）\n- 高频自引/自转同一篇置顶贴\n- 搬运他站视频\n- 开头写粗口（打星号也算）` },
+          { label: '4/4（回复第 3 条）', isReply: true, text: `4/4\n事实三：单靠官方分润时薪并不高，中文区因蓝V密度低更是如此。\n\n更稳的模型是把 X 当“公开作品集”：\n- 底层：官方奖励（覆盖会员费）\n- 中层：垂直工具包/模板（$15–$39）\n- 顶层：轻定制或自有产品\n\n从薅平台羊毛转向帮同行省时间，路就顺了。` }
+        ]
+      },
+      {
+        id: 'p4', day: 'Day 18 · Build in Public 复盘', title: '做零后端中文创作者工具踩过的 3 个坑（2 条短串）',
+        tip: '真实技术细节最易吸引独立开发者与科技蓝V互动',
+        items: [
+          {
+            label: '1/2（主贴）',
+            text: `1/2\n做一个“零后端”的中文创作者工具，比想象中更考验细节。优化 ThreadCraft 时踩了 3 个小坑：\n\n1. 很多字数工具把汉字和字母都算 1 字符，粘到 X 直接超限——必须按码点区分（中文/Emoji 权重 2，URL 固定 23）。`
+          },
+          {
+            label: '2/2（回复第 1 条）', isReply: true,
+            text: `2/2\n2. 按字数硬切会拦腰截断句子；改成优先按空行与 --- 分页，超长段再回溯中文句号，体验好很多。\n3. 手机端 Canvas 导图容易糊，把画布基准拉到 1200×1500（4:5）就非常锐利。\n\n下周做第 2 个免费工具：Markdown 30 秒生成对比图。你做图最头疼什么？`
+          }
+        ]
+      },
+      {
+        id: 'p5', day: 'Day 21 · L3 定制服务探针', title: '把重复机械活做成 48 小时专属小工具（2 条短串 + 评论链接）',
+        tip: '软性引流至落地页 30 秒需求单生成器',
+        items: [
+          {
+            label: '1/2（主贴 · 不含链接）',
+            text: `1/2\n发现一个很有意思的现象：\n\n很多做内容或跨境的一人公司老板，每天都在重复干同一种机械活——拆长文、算报价发图、把英文资料格式化成中文卡片。\n\n这些痛点太垂直，大厂 SaaS 不会做，或要收 $29/月 订阅费。`
+          },
+          {
+            label: '2/2（回复第 1 条）', isReply: true,
+            text: `2/2\n其实写一个本地运行的单页小网页，48 小时就能一劳永逸解决，还没任何月费。\n\n我顺手搭了个工坊主页，把免费工具和 48h 轻定制透明报价都放上去了。有重复痛点想变成顺手小工具的朋友，填张 30 秒需求单发私信，评估免费。`
+          },
+          {
+            label: '首条链接评论（回复第 2 条）', isReply: true,
+            textTemplate: (base) => `简造工坊主页（含免费工具合集 & 30 秒需求单）：\n${base}/`
+          }
+        ]
+      }
+    ];
+
+    const POSTS_PREMIUM = [
+      {
+        id: 'p1', day: 'Day 10 · 置顶自我介绍（蓝V长贴）', title: '90 天公开造物实验（单条长文，建议置顶）',
+        tip: '需已开通蓝V；建议配主页 Banner 或 4:5 宣纸风卡片图',
         items: [{
-          label: '主贴',
+          label: '蓝V长贴',
           text: `建了一个小号，打算用 90 天做一场公开实验：\n\n不搬运 AI 新闻，不贩卖焦虑，也不进任何互关互评群。\n\n我只做一件事：每周把中文创作者和一人公司最耗时的重复动作，做成一个打开浏览器就能用、完全免费的小工具，再把背后的思路公开写出来。\n\n已经排好前 4 周的交付清单：\n1. X 长文智能切分 + 2026 风控自检 + 金句卡片生成器（已完成，明天发）\n2. X 长文对比图与架构图一键生成器\n3. X 原创内容奖励 ROI 与收益测算器\n4. 去油腻首贴开头改写工作流\n\n如果你也讨厌为了一个小功能去注册一堆收费软件，可以顺手关注 @CraftDeskLab，随时在评论区报你最想自动化的日常痛点，高票需求我直接做出来开源。`
         }]
       },
       {
-        id: 'p2', day: 'Day 12 · 爆款引流工具首发', title: 'ThreadCraft v1.0 上线贴（核心吸粉贴）',
+        id: 'p2', day: 'Day 12 · 爆款引流工具首发（蓝V长贴）', title: 'ThreadCraft v1.0 上线贴（核心吸粉贴）',
         tip: '强烈建议配 30 秒录屏演示 + 首条评论贴链接',
         items: [
           {
-            label: '主贴（不含链接）',
+            label: '蓝V长贴（不含链接）',
             text: `写完一篇长文，每次搬到 X 发推文串都要手动删字、数中英文字符、加序号、再找软件做配图，太磨时间了。\n\n昨晚顺手写了个纯本地运行的网页小工具 ThreadCraft v1.0，一次解决 4 件烦心事：\n\n1. 精准 X 权重计数：按中文占 2 字符、链接固定 23 字符自动语义切分，绝不拦腰截断句子\n2. 一键剥离正文裸链：自动把 URL 抽出来做成“首条评论贴”，避免主贴被降权\n3. 2026.12 风控体检雷达：发帖前自动扫描粗口、互动诱导词和过密段落\n4. 4:5 高清首贴卡片导出：3 套纸感极简模板，一键导出 PNG\n\n不需要注册、不上传稿件数据，全部在浏览器本地完成。免费在线地址我放在第一条评论区。`
           },
           {
@@ -114,30 +260,21 @@
           }
         ]
       },
+      POSTS_STANDARD[2],
       {
-        id: 'p3', day: 'Day 15 · 深度干货 Thread', title: '2026 年底中文区 X 蓝V 3 个底层事实（4 条连发）',
-        tip: '第 1 条配 ThreadCraft 导出的 4:5 金句卡片图',
-        items: [
-          { label: '1/4（首贴）', text: `1/4\n2026 年底才开始做中文区 X 蓝V，如果还照着两年前的教程运营，大概率会白交会员费。\n\n整理了 9 月换制 + 12 月风控清洗后，新手最需要对齐的 3 个底层事实：` },
-          { label: '2/4（回复第 1 条）', text: `2/4\n事实一：旧的“创作者收益分成”已彻底结束，现在叫「原创内容奖励计划（Original Content Rewards）」。\n\n门槛看着降到了 90 天 50 万曝光，但口径严格了 10 倍：只算蓝V用户在首页时间线看到的去重曝光，且帖子露出面积必须 ≥50%。评论区曝光彻底归零。` },
-          { label: '3/4（回复第 2 条）', text: `3/4\n事实二：12 月初的大规模“暂停变现”说明，X 已升级成账号级行为图谱风控。\n\n哪怕单条没违规，出现以下模式也会中招：\n- 参加互评/互赞群（回复集中在固定几个账号）\n- 高频自我引用/转发同一篇置顶旧贴\n- 搬运他站视频只配一句话\n- 开头高频使用粗口脏话（打星号也算）` },
-          { label: '4/4（回复第 3 条）', text: `4/4\n事实三：单靠官方分润折合时薪并不高，中文区因蓝V密度低更是如此。\n\n更健康的变现模型是把 X 当“公开作品集”：\n- 底层：官方原创奖励（覆盖会员费）\n- 中层：垂直数字模板 / 工具包（$15–$39 买断）\n- 顶层：轻定制服务或自有产品\n\n把注意力从“薅平台羊毛”转到“帮同行省时间”，一切就顺了。` }
-        ]
-      },
-      {
-        id: 'p4', day: 'Day 18 · Build in Public 复盘', title: '做零后端中文创作者工具踩过的 3 个坑',
+        id: 'p4', day: 'Day 18 · Build in Public 复盘（蓝V长贴）', title: '做零后端中文创作者工具踩过的 3 个坑',
         tip: '真实细节最易吸引独立开发者与科技蓝V互动',
         items: [{
-          label: '主贴',
+          label: '蓝V长贴',
           text: `做一个“零后端”的中文创作者工具，比想象中更考验细节。\n\n这两天优化 ThreadCraft 时踩了 3 个小坑，记录给同样在做轻工具的朋友参考：\n\n1. 很多字符统计器把汉字和字母都当 1 字符，粘到 X 直接超限——必须按码点区分（中文/Emoji 权重 2，URL 固定 23）。\n2. 直接按字数硬切会把句子截断；改成优先尊重空行与 --- 手动分页，超长段再按中文句号回溯，成品率立刻提升。\n3. 手机端 Canvas 导图容易糊，把画布基准拉到 1200×1500（4:5），边缘瞬间像印刷一样锐利。\n\n下周做第 2 个免费工具：把 Markdown 要点 30 秒变成杂志风对比图。你平时做对比图最头疼什么？`
         }]
       },
       {
-        id: 'p5', day: 'Day 21 · L3 定制服务探针', title: '把重复机械活做成 48 小时专属小工具',
+        id: 'p5', day: 'Day 21 · L3 定制服务探针（蓝V长贴）', title: '把重复机械活做成 48 小时专属小工具',
         tip: '软性引流至落地页 30 秒需求单生成器',
         items: [
           {
-            label: '主贴（不含链接）',
+            label: '蓝V长贴（不含链接）',
             text: `最近发现一个很有意思的现象：\n\n很多做内容或跨境的一人公司老板，每天都在重复干同一种“机械活”——把长笔记拆成推文、把报价参数算成图发客户、把英文资料格式化成中文卡片。\n\n这些痛点太垂直，大厂 SaaS 不会专门做，或要收 $29/月 订阅费；其实写一个本地运行的单页小工具，48 小时就能一劳永逸解决，还没任何月费。\n\n我顺手搭了个工坊主页，把免费工具和 48 小时轻定制的透明报价写清楚了。有类似重复痛点想变成顺手工具的朋友，可以去主页填张 30 秒需求单发私信，评估免费。`
           },
           {
@@ -151,8 +288,11 @@
     const siteUrlEl = document.getElementById('siteUrl');
     const postListEl = document.getElementById('postList');
     const progressEl = document.getElementById('progressText');
+    const modeHintEl = document.getElementById('modeHint');
     const toastEl = document.getElementById('toast');
     const STORAGE_KEY = 'craftdesklab_posted_standalone_v1';
+
+    let currentMode = 'standard';
     let doneMap = {};
     try { doneMap = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'); } catch {}
 
@@ -190,16 +330,28 @@
     };
 
     function render() {
+      const posts = currentMode === 'standard' ? POSTS_STANDARD : POSTS_PREMIUM;
       const base = (siteUrlEl.value.trim() || inferredBase).replace(/\/+$/, '');
-      progressEl.textContent = `${POSTS.filter(p => doneMap[p.id]).length} / ${POSTS.length}`;
+      progressEl.textContent = `${posts.filter(p => doneMap[p.id]).length} / ${posts.length}`;
+      modeHintEl.textContent = currentMode === 'standard'
+        ? '当前：普通号安全版（每条严格 ≤280 权重字符，现在未开蓝V也可直接发）'
+        : '当前：蓝V长贴版（开通 Plus/Premium 后单条支持最长 25,000 字符）';
+
       window.__texts = {};
-      postListEl.innerHTML = POSTS.map(post => {
+      postListEl.innerHTML = posts.map(post => {
         const isDone = !!doneMap[post.id];
         const itemsHtml = post.items.map((item, idx) => {
           const text = item.textTemplate ? item.textTemplate(base) : item.text;
+          const weight = xWeight(text);
+          const overStandard = weight > 280;
           const intentUrl = `https://x.com/intent/tweet?text=${encodeURIComponent(text)}`;
           const k = `${post.id}_${idx}`;
           window.__texts[k] = text;
+
+          const statusHtml = currentMode === 'standard'
+            ? `<span class="${overStandard ? 'w-over' : 'w-ok'}">${weight} / 280 权重字符${overStandard ? '（超限）' : ' · 可直发'}</span>`
+            : `<span class="w-ok">${weight} 权重字符 · 需蓝V长贴权限</span>`;
+
           return `
             <div class="lp-item ${item.isReply ? 'reply' : ''}">
               <div class="lp-item-head">
@@ -210,6 +362,10 @@
                 </div>
               </div>
               <p class="lp-text">${escapeHtml(text)}</p>
+              <div class="lp-item-foot">
+                ${statusHtml}
+                <span>${item.isReply ? '发完上一条后粘贴为回复' : '独立新推文'}</span>
+              </div>
             </div>
           `;
         }).join('');
@@ -231,6 +387,15 @@
         `;
       }).join('');
     }
+
+    document.querySelectorAll('.mode-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentMode = btn.dataset.mode;
+        render();
+      });
+    });
 
     siteUrlEl.addEventListener('input', render);
     render();
