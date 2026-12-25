@@ -1,0 +1,936 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ArticleVisual — X 长文对比表与架构流程图生成器 | 简造工坊</title>
+  <meta name="description" content="专为中文 X 蓝V创作者与一人公司打造的免费配图工具：输入要点 30 秒生成杂志印刷级 4:5 / 16:9 高清对比表与架构流程图 PNG，纯本地运行。" />
+  <link rel="stylesheet" href="./styles.css" />
+  <style>
+    .tool-hero {
+      padding: 36px 0 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 28px;
+    }
+
+    .tool-hero h1 {
+      margin: 8px 0 6px;
+      font-family: var(--font-serif);
+      font-size: clamp(24px, 3.2vw, 34px);
+      line-height: 1.25;
+      letter-spacing: -0.02em;
+    }
+
+    .tool-hero p {
+      margin: 0;
+      color: var(--ink-secondary);
+      max-width: 660px;
+      font-size: 14px;
+    }
+
+    .workspace-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+      gap: 24px;
+      align-items: start;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-xs);
+      overflow: hidden;
+    }
+
+    .panel-head {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface-hover);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .panel-title {
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .panel-body {
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .tabs {
+      display: inline-flex;
+      gap: 4px;
+      background: var(--bg-subtle);
+      padding: 4px;
+      border-radius: var(--radius-sm);
+    }
+
+    .tab-btn {
+      border: none;
+      background: transparent;
+      padding: 6px 12px;
+      border-radius: 4px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--ink-secondary);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .tab-btn.active {
+      background: var(--ink);
+      color: #FFFFFF;
+      font-weight: 600;
+    }
+
+    .field label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12.5px;
+      color: var(--ink-muted);
+      margin-bottom: 6px;
+      font-weight: 600;
+    }
+
+    .field input[type="text"],
+    .field select,
+    .field textarea {
+      width: 100%;
+      padding: 9px 12px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      background: var(--bg);
+      font-size: 13.5px;
+      line-height: 1.6;
+      outline: none;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .field input[type="text"]:focus,
+    .field select:focus,
+    .field textarea:focus {
+      border-color: var(--ink);
+      background: var(--surface);
+    }
+
+    .field textarea {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      min-height: 210px;
+      resize: vertical;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .pill-btn {
+      padding: 6px 12px;
+      font-size: 12.5px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      border-radius: 99px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .pill-btn.active {
+      background: var(--ink);
+      color: #FFFFFF;
+      border-color: var(--ink);
+    }
+
+    .canvas-stage {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 360px;
+    }
+
+    #visualCanvas {
+      max-width: 100%;
+      max-height: 620px;
+      width: auto;
+      height: auto;
+      border-radius: 6px;
+      box-shadow: var(--shadow-md);
+    }
+
+    .syntax-hint {
+      font-size: 12px;
+      color: var(--ink-muted);
+      background: var(--bg);
+      border: 1px dashed var(--border-strong);
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      line-height: 1.6;
+    }
+
+    .syntax-hint code {
+      font-family: var(--font-mono);
+      background: var(--bg-subtle);
+      padding: 1px 5px;
+      border-radius: 3px;
+      color: var(--ink);
+    }
+
+    @media (max-width: 960px) {
+      .workspace-grid, .grid-2 {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="./index.html">
+        <img class="brand-mark" src="./assets/avatar.jpg" alt="简造工坊 Logo" />
+        <span class="brand-name">简造工坊 <span class="brand-sub">CraftDesk</span></span>
+      </a>
+      <nav class="nav-links">
+        <a href="./index.html#tools">免费工具</a>
+        <a href="./threadcraft.html">ThreadCraft</a>
+        <a href="./articlevisual.html" class="active">ArticleVisual</a>
+        <a href="./index.html#custom" class="btn btn-primary btn-sm">定制工作流</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="tool-hero">
+      <div>
+        <span class="tag tag-accent">TOOL #02 · 完全免费离线可用</span>
+        <h1>ArticleVisual · X 长文对比表与架构图生成器</h1>
+        <p>把枯燥的文字对比和方法论步骤，30 秒变成杂志印刷级高清配图 PNG。专为拉高 X 推文书签率与主页 ≥50% 露出面积打造。</p>
+      </div>
+      <div class="pills" id="presetBar">
+        <button type="button" class="btn btn-outline btn-xs" data-preset="x_plans">范例：Plus vs Premium 对比</button>
+        <button type="button" class="btn btn-outline btn-xs" data-preset="x_rules">范例：2026 X 新旧规则对比</button>
+        <button type="button" class="btn btn-outline btn-xs" data-preset="opc_flow">范例：一人公司变现架构图</button>
+      </div>
+    </section>
+
+    <section class="workspace-grid">
+      <!-- Left: Controls & Data Input -->
+      <div class="panel">
+        <div class="panel-head">
+          <div class="tabs" role="tablist">
+            <button type="button" class="tab-btn active" data-mode="table">对比表卡片</button>
+            <button type="button" class="tab-btn" data-mode="flow">流程 / 架构图</button>
+          </div>
+          <span class="tag" id="modeTag">Markdown 表格直出</span>
+        </div>
+
+        <div class="panel-body">
+          <div class="field">
+            <label for="visEyebrow">顶部角标（英文/编号，可选）</label>
+            <input id="visEyebrow" type="text" value="CRAFTDESK · COMPARISON" />
+          </div>
+
+          <div class="field">
+            <label for="visTitle">主标题</label>
+            <input id="visTitle" type="text" value="2026 年底 X 蓝V 怎么选？Plus vs Premium 实测对比" />
+          </div>
+
+          <div class="field">
+            <label for="visSubtitle">副标题 / 一句话结论</label>
+            <input id="visSubtitle" type="text" value="新号起号首选 $8/月 Plus，省下 $22/月 买工具更香" />
+          </div>
+
+          <div class="field">
+            <label for="visData">
+              <span id="dataLabel">表格数据（每行用 | 分隔，第一行为表头）</span>
+            </label>
+            <textarea id="visData"></textarea>
+          </div>
+
+          <div class="syntax-hint" id="syntaxHint">
+            格式说明：直接粘贴 Markdown 表格或用 <code>|</code> 分隔列，例如 <code>维度 | Plus ($8/月) | Premium ($30/月)</code>。第 2 列可开启朱砂红重点高亮。
+          </div>
+
+          <div class="grid-2">
+            <div class="field">
+              <label for="visHandle">底部署名</label>
+              <input id="visHandle" type="text" value="@CraftDeskLab" />
+            </div>
+            <div class="field">
+              <label for="visHighlight">重点高亮列 / 节点</label>
+              <select id="visHighlight">
+                <option value="1">高亮第 2 列（推荐方案）</option>
+                <option value="2">高亮第 3 列</option>
+                <option value="-1">不高亮（纯极简）</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="visFooterNote">底部注释 / 行动提示</label>
+            <input id="visFooterNote" type="text" value="数据口径：2026.12 网页端美元定价 · 简造工坊制图" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Live Canvas Preview & Export -->
+      <div class="panel">
+        <div class="panel-head">
+          <div class="pills" id="themePills">
+            <button type="button" class="pill-btn active" data-theme="paper">宣纸简造</button>
+            <button type="button" class="pill-btn" data-theme="ink">深夜墨稿</button>
+            <button type="button" class="pill-btn" data-theme="oat">燕麦书页</button>
+          </div>
+          <div class="pills" id="ratioPills">
+            <button type="button" class="pill-btn active" data-ratio="4:5">4:5 竖图（主贴首选）</button>
+            <button type="button" class="pill-btn" data-ratio="16:9">16:9 横图（长文插图）</button>
+          </div>
+        </div>
+
+        <div class="panel-body">
+          <div class="canvas-stage">
+            <canvas id="visualCanvas" width="1200" height="1500"></canvas>
+          </div>
+
+          <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;">
+            <span style="font-size:12.5px;color:var(--ink-muted);" id="dimReadout">画布分辨率：1200 × 1500 px（Retina 高清）</span>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;">
+              <button type="button" class="btn btn-outline btn-sm" id="btnCopyImg">复制图片到剪贴板</button>
+              <button type="button" class="btn btn-accent btn-sm" id="btnDownloadPng">下载高清 PNG</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span>© 2026 简造工坊 CraftDesk · <a href="https://x.com/CraftDeskLab" target="_blank" rel="noopener noreferrer" style="color:var(--ink);font-weight:600;">@CraftDeskLab</a></span>
+      <a href="./threadcraft.html" style="color:var(--accent);font-weight:600;">配合 ThreadCraft 长文切分一起用 →</a>
+    </div>
+  </footer>
+
+  <div class="toast" id="toast">已导出</div>
+
+  <script>
+    const PRESETS = {
+      x_plans: {
+        mode: 'table',
+        eyebrow: 'CRAFTDESK · COMPARISON',
+        title: '2026 年底 X 蓝V 怎么选？Plus vs Premium',
+        subtitle: '新号起号首选网页端 $8/月 Plus，省下 $22/月 买生产力工具更实在',
+        highlight: '1',
+        footer: '数据口径：2026.12 网页端美元定价 · 简造工坊制图',
+        data: `核心维度 | Plus（推荐起号） | Premium（重度玩家）
+网页端月费 | $8 / 月（年付 $80） | $30 / 月（年付 $300）
+蓝V 标识与分润资格 | 完整支持 OCR 原创奖励 | 完整支持 OCR 原创奖励
+长贴与 Articles 长文 | 全部解锁，无功能阉割 | 全部解锁
+时间线广告 | 广告减半 | 几乎免广告 + X Pro 多栏
+AI 附属权益 | 基础 Grok 额度 | 4x Grok + Cursor 权益
+新手建议 | 性价比最高，闭眼选 | 仅重度用 X Pro/AI 时升级`
+      },
+      x_rules: {
+        mode: 'table',
+        eyebrow: 'CRAFTDESK · 2026 RULES',
+        title: 'X 创作者变现换制：旧分成 vs 原创奖励',
+        subtitle: '2026 年 9 月起旧计划彻底终结，搬运视频与评论区蹭流已全面失效',
+        highlight: '2',
+        footer: '依据 2026.09 X 原创内容奖励新政整理 · 简造工坊制图',
+        data: `规则维度 | 旧版收益分成（已关停） | 原创内容奖励（现行）
+90 天曝光门槛 | 500 万自然曝光 | 50 万主页蓝V合格曝光
+评论区回复曝光 | 早期可计入分润 | 彻底排除，归零不计
+单贴可见要求 | 无严格占屏比例 | 屏幕可见面积 ≥ 50%
+内容原创要求 | 搬运聚合监管宽松 | 强制原创，严打二创搬运
+12 月风控重点 | 单贴违规抽查 | 账号级互助圈与自引图谱`
+      },
+      opc_flow: {
+        mode: 'flow',
+        eyebrow: 'CRAFTDESK · ARCHITECTURE',
+        title: '中文区 X 蓝V 一人公司三层变现闭环',
+        subtitle: '别把精力耗在薅官方时薪上，用免费微工具撬动高毛利产品与轻定制',
+        highlight: '2',
+        footer: '简造工坊 90 天公开起号方法论 · 零互关群纯交付打法',
+        data: `步骤 01 · 公域吸蓝V粉 | 每周交付 1 个零注册免费微工具 + 4:5 高清配图，换取精准收藏与关注
+步骤 02 · 官方原创奖励（底层回血） | 满 90 天开通 OCR，用双周分润轻松覆盖 $8/月 Plus 订阅与工具成本
+步骤 03 · 标准化效率套件（中层现金流） | 沉淀高频场景为 $19–$39 买断制工具包，上架 Gumroad 实现被动成交
+步骤 04 · 48h 轻定制服务（顶层高毛利） | 承接一人公司与出海团队的垂直工具定制，单笔 $99–$399 放大 ROI`
+      }
+    };
+
+    const THEMES = {
+      paper: {
+        bg: '#F8F7F4', card: '#FFFFFF', border: '#E4E0D8', rowAlt: '#FAF9F6',
+        ink: '#171717', sub: '#52524E', muted: '#8A8880',
+        accent: '#C84B31', accentSoft: '#FDF3F0', accentBorder: '#E9B9AD'
+      },
+      ink: {
+        bg: '#141413', card: '#1D1D1B', border: '#2E2E2A', rowAlt: '#232320',
+        ink: '#F5F4F0', sub: '#C7C5BD', muted: '#85837B',
+        accent: '#E06B50', accentSoft: '#2B1E1A', accentBorder: '#6E3B2E'
+      },
+      oat: {
+        bg: '#EFECE4', card: '#FAF8F3', border: '#DDD7C9', rowAlt: '#F3EFE6',
+        ink: '#231F1D', sub: '#57514A', muted: '#8E867B',
+        accent: '#B84A2E', accentSoft: '#F6E8E2', accentBorder: '#DFB6A8'
+      }
+    };
+
+    const els = {
+      eyebrow: document.getElementById('visEyebrow'),
+      title: document.getElementById('visTitle'),
+      subtitle: document.getElementById('visSubtitle'),
+      data: document.getElementById('visData'),
+      handle: document.getElementById('visHandle'),
+      highlight: document.getElementById('visHighlight'),
+      footer: document.getElementById('visFooterNote'),
+      canvas: document.getElementById('visualCanvas'),
+      dataLabel: document.getElementById('dataLabel'),
+      syntaxHint: document.getElementById('syntaxHint'),
+      modeTag: document.getElementById('modeTag'),
+      dimReadout: document.getElementById('dimReadout'),
+      toast: document.getElementById('toast')
+    };
+
+    let state = { mode: 'table', theme: 'paper', ratio: '4:5' };
+
+    function showToast(msg) {
+      els.toast.textContent = msg;
+      els.toast.classList.add('show');
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => els.toast.classList.remove('show'), 2200);
+    }
+
+    function wrapLines(ctx, text, maxW) {
+      const out = [];
+      for (const para of String(text || '').split('\n')) {
+        if (!para.trim()) { out.push(''); continue; }
+        let line = '';
+        for (const ch of para) {
+          if (ctx.measureText(line + ch).width > maxW && line) {
+            out.push(line);
+            line = ch;
+          } else {
+            line += ch;
+          }
+        }
+        if (line) out.push(line);
+      }
+      return out;
+    }
+
+    function parseTable(raw) {
+      const lines = raw.split('\n').map(l => l.trim()).filter(Boolean);
+      const rows = [];
+      for (const line of lines) {
+        // Skip markdown divider row like | --- | --- |
+        if (/^\|?[\s:-]+\|[\s|:-]*$/.test(line)) continue;
+        const cleaned = line.replace(/^\|/, '').replace(/\|$/, '');
+        const cells = cleaned.split('|').map(c => c.trim());
+        if (cells.length >= 2) rows.push(cells);
+      }
+      if (rows.length === 0) return { headers: ['维度', '方案 A', '方案 B'], body: [['示例', '输入用 | 分隔的数据', '自动生成高清对比表']] };
+      const colCount = Math.min(4, Math.max(...rows.map(r => r.length)));
+      const padRow = r => {
+        const res = r.slice(0, colCount);
+        while (res.length < colCount) res.push('—');
+        return res;
+      };
+      return {
+        headers: padRow(rows[0]),
+        body: rows.slice(1, 8).map(padRow)
+      };
+    }
+
+    function parseFlow(raw) {
+      const lines = raw.split('\n').map(l => l.trim()).filter(Boolean);
+      const steps = lines.slice(0, 6).map((line, i) => {
+        const parts = line.split('|').map(s => s.trim());
+        if (parts.length >= 2) return { title: parts[0], desc: parts.slice(1).join(' · ') };
+        return { title: `步骤 0${i + 1}`, desc: parts[0] };
+      });
+      return steps.length ? steps : [{ title: '步骤 01', desc: '每行输入「节点标题 | 详细说明」即可自动生成架构图' }];
+    }
+
+    function drawVisual() {
+      const canvas = els.canvas;
+      const ctx = canvas.getContext('2d');
+      const t = THEMES[state.theme];
+      const isP = state.ratio === '4:5';
+      const W = isP ? 1200 : 1600;
+      const H = isP ? 1500 : 900;
+      canvas.width = W;
+      canvas.height = H;
+      els.dimReadout.textContent = `画布分辨率：${W} × ${H} px（Retina 高清）`;
+
+      // Outer background + fine dot grid
+      ctx.fillStyle = t.bg;
+      ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = t.border;
+      for (let x = 36; x < W; x += 36) {
+        for (let y = 36; y < H; y += 36) {
+          ctx.fillRect(x, y, 2, 2);
+        }
+      }
+
+      // Main card container
+      const pad = isP ? 64 : 52;
+      ctx.fillStyle = t.card;
+      ctx.strokeStyle = t.border;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(pad, pad, W - pad * 2, H - pad * 2, 20);
+      ctx.fill();
+      ctx.stroke();
+
+      const ix = pad + (isP ? 62 : 68);
+      const iw = W - ix * 2;
+      let y = pad + (isP ? 72 : 56);
+
+      // Eyebrow bar
+      ctx.fillStyle = t.accent;
+      ctx.fillRect(ix, y, 54, 6);
+      ctx.font = '600 22px "JetBrains Mono", monospace';
+      ctx.fillStyle = t.muted;
+      ctx.fillText(els.eyebrow.value.trim() || 'CRAFTDESK · VISUAL', ix + 70, y + 10);
+
+      // Title
+      y += isP ? 72 : 56;
+      const titleSize = isP ? 46 : 40;
+      ctx.font = `700 ${titleSize}px "Noto Serif SC", "PingFang SC", serif`;
+      ctx.fillStyle = t.ink;
+      const titleLines = wrapLines(ctx, els.title.value.trim() || '在这里输入图表主标题', iw).slice(0, 2);
+      for (const l of titleLines) {
+        ctx.fillText(l, ix, y);
+        y += titleSize * 1.32;
+      }
+
+      // Subtitle
+      const subText = els.subtitle.value.trim();
+      if (subText) {
+        y += 4;
+        const subSize = isP ? 26 : 23;
+        ctx.font = `400 ${subSize}px "Noto Sans SC", "PingFang SC", sans-serif`;
+        ctx.fillStyle = t.sub;
+        const subLines = wrapLines(ctx, subText, iw).slice(0, 2);
+        for (const l of subLines) {
+          ctx.fillText(l, ix, y);
+          y += subSize * 1.45;
+        }
+      }
+
+      y += isP ? 24 : 16;
+      const contentTop = y;
+      const contentBottom = H - pad - (isP ? 105 : 88);
+      const availH = contentBottom - contentTop;
+      const hiIdx = Number(els.highlight.value);
+
+      if (state.mode === 'table') {
+        drawTableArea(ctx, t, ix, contentTop, iw, availH, isP, hiIdx);
+      } else {
+        drawFlowArea(ctx, t, ix, contentTop, iw, availH, isP, hiIdx);
+      }
+
+      // Footer
+      const fy = H - pad - (isP ? 44 : 36);
+      ctx.fillStyle = t.border;
+      ctx.fillRect(ix, fy - 40, iw, 1.5);
+
+      ctx.fillStyle = t.ink;
+      ctx.font = '600 24px "JetBrains Mono", "Noto Sans SC", sans-serif';
+      ctx.fillText(els.handle.value.trim() || '@CraftDeskLab', ix, fy);
+
+      ctx.fillStyle = t.muted;
+      ctx.font = '400 20px "Noto Sans SC", sans-serif';
+      const fNote = els.footer.value.trim() || '简造工坊制图';
+      const fw = ctx.measureText(fNote).width;
+      ctx.fillText(fNote, ix + iw - fw, fy);
+    }
+
+    function drawTableArea(ctx, t, x, y, w, availH, isP, hiIdx) {
+      const { headers, body } = parseTable(els.data.value);
+      const cols = headers.length;
+      // First column slightly narrower (24%), remaining cols equal
+      const colWidths = [];
+      if (cols === 2) {
+        colWidths.push(w * 0.34, w * 0.66);
+      } else {
+        const firstW = w * 0.25;
+        const restW = (w - firstW) / (cols - 1);
+        colWidths.push(firstW);
+        for (let i = 1; i < cols; i++) colWidths.push(restW);
+      }
+
+      const colXs = [x];
+      for (let i = 0; i < cols - 1; i++) colXs.push(colXs[i] + colWidths[i]);
+
+      const headH = isP ? 68 : 54;
+      const rowCount = Math.max(1, body.length);
+      const rowH = Math.min(isP ? 148 : 88, Math.floor((availH - headH) / rowCount));
+      const totalH = headH + rowH * rowCount;
+      const startY = y + Math.max(0, Math.floor((availH - totalH) * 0.25));
+
+      // Table outer border
+      ctx.save();
+      ctx.beginPath();
+      ctx.roundRect(x, startY, w, totalH, 12);
+      ctx.clip();
+
+      // Highlight column background
+      if (hiIdx >= 0 && hiIdx < cols) {
+        ctx.fillStyle = t.accentSoft;
+        ctx.fillRect(colXs[hiIdx], startY, colWidths[hiIdx], totalH);
+      }
+
+      // Header background
+      ctx.fillStyle = t.ink;
+      ctx.fillRect(x, startY, w, headH);
+      if (hiIdx >= 0 && hiIdx < cols) {
+        ctx.fillStyle = t.accent;
+        ctx.fillRect(colXs[hiIdx], startY, colWidths[hiIdx], headH);
+      }
+
+      // Header text
+      const hFont = isP ? 24 : 22;
+      ctx.font = `700 ${hFont}px "Noto Sans SC", "PingFang SC", sans-serif`;
+      ctx.fillStyle = '#FFFFFF';
+      ctx.textBaseline = 'middle';
+      for (let c = 0; c < cols; c++) {
+        const cellX = colXs[c] + 22;
+        const cellW = colWidths[c] - 36;
+        const lines = wrapLines(ctx, headers[c], cellW).slice(0, 1);
+        ctx.fillText(lines[0] || '', cellX, startY + headH / 2);
+      }
+
+      // Body rows
+      const bFont = isP ? 23 : 20;
+      for (let r = 0; r < body.length; r++) {
+        const ry = startY + headH + r * rowH;
+        if (r % 2 === 1) {
+          ctx.fillStyle = t.rowAlt;
+          ctx.fillRect(x, ry, w, rowH);
+          if (hiIdx >= 0 && hiIdx < cols) {
+            ctx.fillStyle = t.accentSoft;
+            ctx.fillRect(colXs[hiIdx], ry, colWidths[hiIdx], rowH);
+          }
+        }
+        // Horizontal line
+        ctx.fillStyle = t.border;
+        ctx.fillRect(x, ry, w, 1.5);
+
+        for (let c = 0; c < cols; c++) {
+          const cellX = colXs[c] + 22;
+          const cellW = colWidths[c] - 38;
+          ctx.font = (c === 0 || c === hiIdx ? '600' : '400') + ` ${bFont}px "Noto Sans SC", "PingFang SC", sans-serif`;
+          ctx.fillStyle = c === hiIdx ? t.ink : c === 0 ? t.ink : t.sub;
+          const lines = wrapLines(ctx, body[r][c], cellW).slice(0, isP ? 3 : 2);
+          const lineH = bFont * 1.42;
+          const blockH = lines.length * lineH;
+          let ty = ry + (rowH - blockH) / 2 + lineH / 2;
+          for (const ln of lines) {
+            ctx.fillText(ln, cellX, ty);
+            ty += lineH;
+          }
+        }
+      }
+
+      // Vertical dividers
+      ctx.fillStyle = t.border;
+      for (let c = 1; c < cols; c++) {
+        ctx.fillRect(colXs[c], startY + headH, 1.5, totalH - headH);
+      }
+
+      ctx.restore();
+      ctx.textBaseline = 'alphabetic';
+
+      // Crisp outer stroke
+      ctx.strokeStyle = t.border;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(x, startY, w, totalH, 12);
+      ctx.stroke();
+
+      // Highlight column top/side accent border
+      if (hiIdx >= 0 && hiIdx < cols) {
+        ctx.strokeStyle = t.accentBorder;
+        ctx.lineWidth = 2;
+        ctx.strokeRect(colXs[hiIdx] + 1, startY + headH, colWidths[hiIdx] - 2, totalH - headH - 1);
+      }
+    }
+
+    function drawFlowArea(ctx, t, x, y, w, availH, isP, hiIdx) {
+      const steps = parseFlow(els.data.value);
+      const count = steps.length;
+
+      if (isP) {
+        // Vertical architectural flow cards with connector arrows
+        const gap = 34;
+        const cardH = Math.min(205, Math.floor((availH - gap * (count - 1)) / count));
+        const totalH = cardH * count + gap * (count - 1);
+        let cy = y + Math.max(0, Math.floor((availH - totalH) * 0.3));
+
+        for (let i = 0; i < count; i++) {
+          const isHi = i === hiIdx;
+          ctx.fillStyle = isHi ? t.accentSoft : t.rowAlt;
+          ctx.strokeStyle = isHi ? t.accent : t.border;
+          ctx.lineWidth = isHi ? 2.5 : 1.5;
+          ctx.beginPath();
+          ctx.roundRect(x, cy, w, cardH, 14);
+          ctx.fill();
+          ctx.stroke();
+
+          // Left step badge
+          const badgeW = 64;
+          ctx.fillStyle = isHi ? t.accent : t.ink;
+          ctx.beginPath();
+          ctx.roundRect(x + 26, cy + (cardH - 64) / 2, badgeW, 64, 12);
+          ctx.fill();
+
+          ctx.fillStyle = '#FFFFFF';
+          ctx.font = '700 26px "JetBrains Mono", monospace';
+          ctx.textBaseline = 'middle';
+          const numStr = `0${i + 1}`;
+          ctx.fillText(numStr, x + 26 + (badgeW - ctx.measureText(numStr).width) / 2, cy + cardH / 2 + 1);
+
+          // Text content
+          const tx = x + 114;
+          const tw = w - 144;
+          ctx.textBaseline = 'alphabetic';
+          ctx.fillStyle = isHi ? t.accent : t.ink;
+          ctx.font = '700 28px "Noto Sans SC", "PingFang SC", sans-serif';
+          ctx.fillText(wrapLines(ctx, steps[i].title, tw)[0] || '', tx, cy + Math.max(52, cardH * 0.36));
+
+          ctx.fillStyle = t.sub;
+          ctx.font = '400 23px "Noto Sans SC", "PingFang SC", sans-serif';
+          const descLines = wrapLines(ctx, steps[i].desc, tw).slice(0, 2);
+          let dy = cy + Math.max(94, cardH * 0.62);
+          for (const l of descLines) {
+            ctx.fillText(l, tx, dy);
+            dy += 34;
+          }
+
+          // Connector arrow
+          if (i < count - 1) {
+            const ax = x + 58;
+            const ay1 = cy + cardH + 5;
+            const ay2 = cy + cardH + gap - 6;
+            ctx.strokeStyle = t.muted;
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.moveTo(ax, ay1);
+            ctx.lineTo(ax, ay2);
+            ctx.stroke();
+            ctx.fillStyle = t.muted;
+            ctx.beginPath();
+            ctx.moveTo(ax - 6, ay2 - 6);
+            ctx.lineTo(ax + 6, ay2 - 6);
+            ctx.lineTo(ax, ay2 + 3);
+            ctx.closePath();
+            ctx.fill();
+          }
+
+          cy += cardH + gap;
+        }
+      } else {
+        // 16:9 Horizontal / 2x2 grid architectural layout
+        const cols = count <= 4 ? count : Math.ceil(count / 2);
+        const rows = count <= 4 ? 1 : 2;
+        const gapX = 28;
+        const gapY = 24;
+        const cardW = Math.floor((w - gapX * (cols - 1)) / cols);
+        const cardH = Math.min(340, Math.floor((availH - gapY * (rows - 1)) / rows));
+        const totalH = cardH * rows + gapY * (rows - 1);
+        const startY = y + Math.max(0, Math.floor((availH - totalH) * 0.35));
+
+        for (let i = 0; i < count; i++) {
+          const r = Math.floor(i / cols);
+          const c = i % cols;
+          const cx = x + c * (cardW + gapX);
+          const cy = startY + r * (cardH + gapY);
+          const isHi = i === hiIdx;
+
+          ctx.fillStyle = isHi ? t.accentSoft : t.rowAlt;
+          ctx.strokeStyle = isHi ? t.accent : t.border;
+          ctx.lineWidth = isHi ? 2.5 : 1.5;
+          ctx.beginPath();
+          ctx.roundRect(cx, cy, cardW, cardH, 14);
+          ctx.fill();
+          ctx.stroke();
+
+          // Top badge
+          ctx.fillStyle = isHi ? t.accent : t.ink;
+          ctx.beginPath();
+          ctx.roundRect(cx + 24, cy + 24, 50, 34, 8);
+          ctx.fill();
+          ctx.fillStyle = '#FFFFFF';
+          ctx.font = '700 18px "JetBrains Mono", monospace';
+          ctx.fillText(`0${i + 1}`, cx + 38, cy + 47);
+
+          // Title
+          const tw = cardW - 48;
+          ctx.fillStyle = isHi ? t.accent : t.ink;
+          ctx.font = '700 24px "Noto Sans SC", "PingFang SC", sans-serif';
+          let ty = cy + 96;
+          for (const l of wrapLines(ctx, steps[i].title, tw).slice(0, 2)) {
+            ctx.fillText(l, cx + 24, ty);
+            ty += 33;
+          }
+
+          // Desc
+          ctx.fillStyle = t.sub;
+          ctx.font = '400 20px "Noto Sans SC", "PingFang SC", sans-serif';
+          ty += 12;
+          for (const l of wrapLines(ctx, steps[i].desc, tw).slice(0, 4)) {
+            if (ty > cy + cardH - 20) break;
+            ctx.fillText(l, cx + 24, ty);
+            ty += 30;
+          }
+
+          // Right arrow between same-row cards
+          if (c < cols - 1 && i < count - 1) {
+            const ax = cx + cardW + 6;
+            const ay = cy + cardH / 2;
+            ctx.fillStyle = t.muted;
+            ctx.beginPath();
+            ctx.moveTo(ax, ay - 7);
+            ctx.lineTo(ax + 14, ay);
+            ctx.lineTo(ax, ay + 7);
+            ctx.closePath();
+            ctx.fill();
+          }
+        }
+      }
+    }
+
+    function applyModeUI() {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.mode === state.mode));
+      if (state.mode === 'table') {
+        els.modeTag.textContent = 'Markdown 表格直出';
+        els.dataLabel.textContent = '表格数据（每行用 | 分隔，第一行为表头）';
+        els.syntaxHint.innerHTML = '格式说明：直接粘贴 Markdown 表格或用 <code>|</code> 分隔列，例如 <code>维度 | Plus ($8/月) | Premium ($30/月)</code>。最多支持 4 列 7 行。';
+        els.highlight.innerHTML = `
+          <option value="1">高亮第 2 列（推荐方案）</option>
+          <option value="2">高亮第 3 列</option>
+          <option value="-1">不高亮（纯极简）</option>
+        `;
+      } else {
+        els.modeTag.textContent = '架构与步骤直出';
+        els.dataLabel.textContent = '流程节点（每行一步，格式：节点标题 | 详细说明）';
+        els.syntaxHint.innerHTML = '格式说明：每行一个节点，用 <code>|</code> 区分标题与说明，例如 <code>步骤 01 · 公域引流 | 每周交付 1 个免费微工具</code>。建议 3–5 步。';
+        els.highlight.innerHTML = `
+          <option value="0">高亮第 1 步</option>
+          <option value="1">高亮第 2 步</option>
+          <option value="2">高亮第 3 步（核心变现）</option>
+          <option value="3">高亮第 4 步</option>
+          <option value="-1">不高亮（纯极简）</option>
+        `;
+      }
+    }
+
+    function loadPreset(key) {
+      const p = PRESETS[key];
+      if (!p) return;
+      state.mode = p.mode;
+      applyModeUI();
+      els.eyebrow.value = p.eyebrow;
+      els.title.value = p.title;
+      els.subtitle.value = p.subtitle;
+      els.data.value = p.data;
+      els.highlight.value = p.highlight;
+      els.footer.value = p.footer;
+      drawVisual();
+      showToast('已载入范例模板');
+    }
+
+    // Event bindings
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.mode = btn.dataset.mode;
+        applyModeUI();
+        if (state.mode === 'flow' && els.data.value.includes('核心维度 |')) {
+          loadPreset('opc_flow');
+        } else if (state.mode === 'table' && els.data.value.includes('步骤 01')) {
+          loadPreset('x_plans');
+        } else {
+          drawVisual();
+        }
+      });
+    });
+
+    document.querySelectorAll('#themePills .pill-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#themePills .pill-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        state.theme = btn.dataset.theme;
+        drawVisual();
+      });
+    });
+
+    document.querySelectorAll('#ratioPills .pill-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#ratioPills .pill-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        state.ratio = btn.dataset.ratio;
+        drawVisual();
+      });
+    });
+
+    document.querySelectorAll('#presetBar button').forEach(btn => {
+      btn.addEventListener('click', () => loadPreset(btn.dataset.preset));
+    });
+
+    [els.eyebrow, els.title, els.subtitle, els.data, els.handle, els.highlight, els.footer].forEach(el => {
+      el.addEventListener('input', drawVisual);
+      el.addEventListener('change', drawVisual);
+    });
+
+    document.getElementById('btnDownloadPng').addEventListener('click', () => {
+      drawVisual();
+      const link = document.createElement('a');
+      link.download = `craftdesk-${state.mode}-${Date.now()}.png`;
+      link.href = els.canvas.toDataURL('image/png');
+      link.click();
+      showToast('高清 PNG 图片已开始下载');
+    });
+
+    document.getElementById('btnCopyImg').addEventListener('click', async () => {
+      drawVisual();
+      try {
+        const blob = await new Promise(res => els.canvas.toBlob(res, 'image/png'));
+        await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+        showToast('图片已复制，可直接粘贴到 X 发推框');
+      } catch {
+        showToast('当前浏览器不支持直接复制图片，请点右侧下载 PNG');
+      }
+    });
+
+    // Init
+    loadPreset('x_plans');
+  </script>
+</body>
+</html>
